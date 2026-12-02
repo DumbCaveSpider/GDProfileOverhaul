@@ -830,7 +830,11 @@ void ProfilePopup::refreshUserInfoUI() {
                 return;
             }
             if (!hasAccount("send <cg>messages</c>")) return;
+            #if defined(GEODE_IS_IOS)
+            showUnavailableOnPlatform();
+            #else
             NewThreadPopup::create(m_score->m_accountID, "", m_score->m_userName)->show();
+            #endif
         });
         m_userOptionsMenu->addChild(messageBtn);
 
@@ -849,13 +853,13 @@ void ProfilePopup::refreshUserInfoUI() {
     }
 
     if (blocked && !m_score->isCurrentUser()) {
-        #if defined(GEODE_IS_MACOS)
+        #if defined(GEODE_IS_MACOS) || defined(GEODE_IS_IOS)
         auto unblockSprite = CCSpriteGrayscale::createWithSpriteFrameName("accountBtn_unblock_001.png");
         #else
         auto unblockSprite = CCSprite::createWithSpriteFrameName("accountBtn_unblock_001.png");
         #endif
         auto unblockBtn = Button::createWithNode(unblockSprite, [this](geode::Button* sender) {
-            #if defined(GEODE_IS_MACOS)
+            #if defined(GEODE_IS_MACOS) || defined(GEODE_IS_IOS)
             showUnavailableOnPlatform();
             #else
             if (!m_score || !hasAccount("block <cg>users</c>")) return;
@@ -876,13 +880,13 @@ void ProfilePopup::refreshUserInfoUI() {
 
     // moderators can't be blocked
     if (!blocked && !m_score->isCurrentUser() && m_score->m_modBadge != 1 && m_score->m_modBadge != 2) {
-        #if defined(GEODE_IS_MACOS)
+        #if defined(GEODE_IS_MACOS) || defined(GEODE_IS_IOS)
         auto blockSprite = CCSpriteGrayscale::createWithSpriteFrameName("accountBtn_blocked_001.png");
         #else
         auto blockSprite = CCSprite::createWithSpriteFrameName("accountBtn_blocked_001.png");
         #endif
         auto blockBtn = Button::createWithNode(blockSprite, [this](geode::Button* sender) {
-            #if defined(GEODE_IS_MACOS)
+            #if defined(GEODE_IS_MACOS) || defined(GEODE_IS_IOS)
             showUnavailableOnPlatform();
             #else
             if (!m_score || !hasAccount("block <cg>users</c>")) return;
@@ -910,13 +914,13 @@ void ProfilePopup::refreshUserInfoUI() {
 
     if (!m_score->m_property71 && !m_score->isCurrentUser()) {  // no profile action
         // @geode-ignore(unknown-resource)
-        #if defined(GEODE_IS_MACOS)
+        #if defined(GEODE_IS_MACOS) || defined(GEODE_IS_IOS)
         auto reportSprite = CCSpriteGrayscale::createWithSpriteFrameName("geode.loader/exclamation-red.png");
         #else
         auto reportSprite = AccountButtonSprite::createWithSpriteFrameName("geode.loader/exclamation-red.png", 1.2f, AccountBaseColor::Gray);
         #endif
         auto reportBtn = Button::createWithNode(reportSprite, [this](geode::Button* sender) {
-            #if defined(GEODE_IS_MACOS)
+            #if defined(GEODE_IS_MACOS) || defined(GEODE_IS_IOS)
             showUnavailableOnPlatform();
             #else
             if (!m_score || m_score->m_accountID < 1) return;
@@ -939,13 +943,13 @@ void ProfilePopup::refreshUserInfoUI() {
     }
 
     if (showFriendButtons && m_score->m_friendReqStatus == 1) {
-        #if defined(GEODE_IS_MACOS)
+        #if defined(GEODE_IS_MACOS) || defined(GEODE_IS_IOS)
         auto friendSprite = CCSpriteGrayscale::createWithSpriteFrameName("accountBtn_removeFriend_001.png");
         #else
         auto friendSprite = CCSprite::createWithSpriteFrameName("accountBtn_removeFriend_001.png");
         #endif
         auto friendBtn = Button::createWithNode(friendSprite, [this](geode::Button* sender) {
-            #if defined(GEODE_IS_MACOS)
+            #if defined(GEODE_IS_MACOS) || defined(GEODE_IS_IOS)
             showUnavailableOnPlatform();
             #else
             if (!m_score || !hasAccount("add <cg>friends</c>")) return;
@@ -990,8 +994,12 @@ void ProfilePopup::refreshUserInfoUI() {
                 "Remove",
                 [this](auto layer, auto remove) {
                     if (!remove) return;
+                    #if defined(GEODE_IS_IOS)
+                    showUnavailableOnPlatform();
+                    #else
                     prepareUploadAction();
                     if (GameLevelManager::get()->deleteFriendRequests(m_score->m_accountID, nullptr, false)) showUploadPopup("Removing friend request...");
+                    #endif
                 });
         });
         m_userOptionsMenu->addChild(sentRequestBtn);
@@ -1026,13 +1034,13 @@ void ProfilePopup::refreshUserInfoUI() {
     if (!m_score->isCurrentUser() && m_score->m_friendReqStatus != 2) {
         auto glm = GameLevelManager::get();
         bool isFollowing = glm ? glm->isFollowingUser(m_score->m_accountID) : false;
-        #if defined(GEODE_IS_MACOS)
+        #if defined(GEODE_IS_MACOS) || defined(GEODE_IS_IOS)
         auto followSprite = CCSpriteGrayscale::createWithSpriteFrameName(isFollowing ? "followBtnOn_001.png" : "followBtnOff_001.png");
         #else
         auto followSprite = isFollowing ? AccountButtonSprite::createWithSpriteFrameName("followBtnOn_001.png", 1.2f, AccountBaseColor::Blue) : AccountButtonSprite::createWithSpriteFrameName("followBtnOff_001.png", 1.2f, AccountBaseColor::Gray);
         #endif
         auto followUserBtn = Button::createWithNode(followSprite, [this](geode::Button* sender) {
-            #if defined(GEODE_IS_MACOS)
+            #if defined(GEODE_IS_MACOS) || defined(GEODE_IS_IOS)
             showUnavailableOnPlatform();
             #else
             if (!m_score) return;
@@ -1431,7 +1439,9 @@ void ProfilePopup::requestMoonLeaderboardRank() {
 
     m_moonsRankLoaded = false;
     m_moonsRank = 0;
+    #if !defined(GEODE_IS_IOS)
     glm->getLeaderboardScores(LeaderboardType::Global, LeaderboardStat::Moons);
+    #endif
 }
 
 void ProfilePopup::getUserInfoFinished(GJUserScore* score) {
@@ -1647,6 +1657,18 @@ void ProfilePopup::showCommentsStatus() {
 
 // same flow as ProfilePage::loadPage: a stored page is reused, otherwise it gets requested
 void ProfilePopup::loadCommentPage(int page) {
+#if defined(GEODE_IS_IOS)
+    m_commentPage = page;
+    m_commentKey = fmt::format("a_{}_{}", m_accountId, page);
+    if (m_commentsList) {
+        m_commentsList->clear();
+    }
+    clearCommentsStatus();
+    if (m_statusLabel) {
+        m_statusLabel->setString("Comments aren't available on this platform");
+        m_statusLabel->setVisible(true);
+    }
+#else
     auto glm = GameLevelManager::get();
     if (!glm || !m_commentsList) return;
 
@@ -1666,6 +1688,7 @@ void ProfilePopup::loadCommentPage(int page) {
     if (page == 0) showCommentsSpinner();
     log::debug("requesting account comments page {} for account {}", page, m_accountId);
     glm->getAccountComments(m_accountId, page, m_commentItemCount);
+#endif
 }
 
 // "count:start:end"
