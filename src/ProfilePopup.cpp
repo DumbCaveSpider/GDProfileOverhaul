@@ -808,11 +808,21 @@ void ProfilePopup::refreshUserInfoUI() {
     const int modLevel = gm->m_hasRP.value();
     const bool canMessageUser = m_score->m_messageState != 2 && (m_score->m_messageState != 1 || m_score->m_friendReqStatus == 1 || modLevel == 1 || modLevel == 2);
 
+
     if (!noMessaging && (m_score->isCurrentUser() || (!blocked && canMessageUser))) {
-        auto messageBtn = Button::createWithSpriteFrameName("accountBtn_messages_001.png", [this](geode::Button* sender) {
+        #if defined(GEODE_IS_IOS)
+        auto messageSpr = CCSpriteGrayscale::createWithSpriteFrameName("accountBtn_messages_001.png");
+        #else
+        auto messageSpr = CCSprite::createWithSpriteFrameName("accountBtn_messages_001.png");
+        #endif
+        auto messageBtn = Button::createWithNode(messageSpr, [this](geode::Button* sender) {
             if (!m_score) return;
             if (m_score->isCurrentUser()) {
+                #if !defined(GEODE_IS_IOS)
                 MessageThreadsPage::create()->show();
+                #else
+                FLAlertLayer::create("Messages", "Geode hasn't included <cy>Messages</c> on this platform yet.\nUse the <cg>vanilla profile page</c> to view this.", "OK")->show();
+                #endif
                 return;
             }
             if (!hasAccount("send <cg>messages</c>")) return;

@@ -3,7 +3,9 @@
 #include <Geode/binding/GJAccountManager.hpp>
 #include <Geode/binding/GJLevelScoreCell.hpp>
 #include <Geode/modify/MenuLayer.hpp>
+#if !defined(GEODE_IS_IOS)
 #include <Geode/modify/MessageThreadsPage.hpp>
+#endif
 #include <Geode/modify/NotificationsPage.hpp>
 //#include <Geode/modify/FRequestProfilePage.hpp>
 #include <Geode/modify/FriendsProfilePage.hpp>
