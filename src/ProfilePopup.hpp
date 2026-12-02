@@ -9,6 +9,7 @@
 #include <cue/ListNode.hpp>
 #include "Geode/cocos/cocoa/CCObject.h"
 #include "Geode/cocos/layers_scenes_transitions_nodes/CCLayer.h"
+#include <array>
 
 using namespace geode::prelude;
 
@@ -39,6 +40,7 @@ public:
 
 private:
     GJUserScore* m_score;
+    std::array<int, 9> m_iconIDs{};
     ProfilePopup* m_profilePopup = nullptr;
 
     // left side panel
@@ -48,6 +50,7 @@ private:
 
     // center panel
     CCMenu* m_usernameMenu;
+    float m_usernameMenuBaseY = 0.f;
     CCMenu* m_statsMenu;
     CCMenu* m_iconsMenu;
     cue::ListNode* m_commentsList;

@@ -1,5 +1,5 @@
 {
-	"geode": "6.0.0-beta.1",
+	"geode": "6.0.0",
 	"gd": {
 		"win": "2.2091",
 		"android": "2.2091",
@@ -12,7 +12,8 @@
 	"developer": "ArcticWoof",
 	"description": "Changes the entire Profile Page",
 	"dependencies": {
-		"geode.node-ids": ">=v1.23.3"
+		"geode.node-ids": ">=v1.23.3",
+		"dasshu.badgified": ">=v1.0.0"
 	},
 	"resources": {
 		"spritesheets": {
@@ -33,6 +34,12 @@
 			"name": "Show Mod Settings Button",
 			"default": true,
 			"description": "Shows a button on the profile page to quickly access mod settings."
+		},
+		"showDiscordUsername": {
+			"type": "bool",
+			"name": "Show Discord Username",
+			"default": true,
+			"description": "Shows the user's Discord username on their profile page if they have one linked."
 		},
 		"showGradientBackground": {
 			"type": "bool",

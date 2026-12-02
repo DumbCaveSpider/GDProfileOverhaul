@@ -7,6 +7,7 @@
 #include <Geode/binding/GJUserScore.hpp>
 #include <Geode/binding/GameLevelManager.hpp>
 #include <Geode/binding/GameManager.hpp>
+#include <Geode/binding/ItemInfoPopup.hpp>
 #include <Geode/binding/MessagesProfilePage.hpp>
 #include <Geode/binding/ProfilePage.hpp>
 #include <Geode/binding/ShareCommentDelegate.hpp>
@@ -220,6 +221,7 @@ bool ProfilePopup::init(int accountId, bool ownProfile) {
     m_usernameMenu->setZOrder(5);
     m_usernameMenu->setLayout(RowLayout::create()->setAxisAlignment(AxisAlignment::Start)->setCrossAxisOverflow(false)->setAutoScale(true));
     m_mainLayer->addChildAtPosition(m_usernameMenu, Anchor::TopLeft, {60.f, -25.f}, {0, 0.5}, false);
+    m_usernameMenuBaseY = m_usernameMenu->getPositionY();
 
     m_statsMenu = CCMenu::create();
     m_statsMenu->setContentSize({270, 15});
@@ -229,7 +231,7 @@ bool ProfilePopup::init(int accountId, bool ownProfile) {
     m_statsMenu->setScale(0.8f);
     m_statsMenu->setAnchorPoint({0.f, 0.5f});
     m_statsMenu->setLayout(RowLayout::create()->setAxisAlignment(AxisAlignment::Start)->setGap(2.5f)->setCrossAxisOverflow(false)->setAutoScale(false));
-    m_mainLayer->addChildAtPosition(m_statsMenu, Anchor::TopLeft, {60.f, -45.f}, {0, 0.5}, false);
+    m_mainLayer->addChildAtPosition(m_statsMenu, Anchor::TopLeft, {60.f, -47.f}, {0, 0.5}, false);
 
     m_iconsMenu = CCMenu::create();
     m_iconsMenu->setContentSize({315, 40});
@@ -356,6 +358,11 @@ void ProfilePopup::refreshUserInfoUI() {
     m_socialsMenu->removeAllChildren();
     m_leaderboardMenu->removeAllChildren();
 
+    if (auto discordLabel = m_mainLayer->getChildByID("discord-username")) {
+        discordLabel->removeFromParentAndCleanup(true);
+    }
+    m_usernameMenu->setPositionY(m_usernameMenuBaseY);
+
     if (m_buttonMenu) m_buttonMenu->removeAllChildren();
     if (!m_score) {
         m_usernameMenu->updateLayout();
@@ -415,6 +422,18 @@ void ProfilePopup::refreshUserInfoUI() {
     usernameLabel->setAnchorPoint({0.f, 0.5f});
     usernameLabel->setScaleMultiplier(1.05f);
     m_usernameMenu->addChild(usernameLabel);
+
+    if (!m_score->m_discordUsername.empty() && Mod::get()->getSettingValue<bool>("showDiscordUsername")) {
+        auto discordLabel = Button::createWithLabel(fmt::format("@{}", m_score->m_discordUsername), "bigFont.fnt", [this](geode::Button* sender) {
+            Notification::create("Discord Username Copied to Clipboard", NotificationIcon::Info, 1.5f)->show();
+            geode::utils::clipboard::write(m_score->m_discordUsername);
+        });
+        discordLabel->setID("discord-username");
+        discordLabel->setScale(0.3f);
+        discordLabel->setColor({88, 101, 242});
+        m_mainLayer->addChildAtPosition(discordLabel, Anchor::TopLeft, {60.f, -36.f}, {0, 0.5}, false);
+        m_usernameMenu->setPositionY(m_usernameMenuBaseY + 5.f);
+    }
 
     if (m_score->m_modBadge == 1)  // advisors
     {
@@ -523,6 +542,23 @@ void ProfilePopup::refreshUserInfoUI() {
     demonIcon->setScale(0.5f);
     m_statsMenu->addChild(demonIcon);
 
+    auto followingCountLabel = geode::Label::create(GameToolbox::pointsToString(m_score->m_followerCount), "bigFont.fnt");
+    followingCountLabel->setScale(0.4f);
+    followingCountLabel->setColor({35, 200, 255});
+    m_statsMenu->addChild(followingCountLabel);
+
+    auto followerIcon = Button::createWithSpriteFrameName("GJ_followIcon_001.png", [this](auto btn) {
+        std::string text = CCString::createWithFormat(
+            "Followers: <cg>%s</c>\nFollowing: <cy>%s</c>\n<cy>Follower counts update "
+            "once per hour.\nA new follow can take up to an hour to show.</c>",
+            GameToolbox::pointsToString(m_score->m_followerCount).c_str(),
+            GameToolbox::pointsToString(m_score->m_followingCount).c_str())
+                               ->getCString();
+        FLAlertLayer::create(nullptr, "Followers", text, "OK", nullptr, 380.f, false, 0.f, 1.f)->show();
+    });
+    followerIcon->setScale(0.5f);
+    m_statsMenu->addChild(followerIcon);
+
     if (m_score->m_creatorPoints > 0) {
         auto cpLabel = geode::Label::create(GameToolbox::pointsToString(m_score->m_creatorPoints), "bigFont.fnt");
         cpLabel->setScale(0.4f);
@@ -565,6 +601,18 @@ void ProfilePopup::refreshUserInfoUI() {
 
     m_statsMenu->updateLayout();
 
+    m_iconIDs = {
+        m_score->m_playerCube,
+        m_score->m_playerShip,
+        m_score->m_playerBall,
+        m_score->m_playerUfo,
+        m_score->m_playerWave,
+        m_score->m_playerRobot,
+        m_score->m_playerSpider,
+        m_score->m_playerSwing,
+        m_score->m_playerJetpack,
+    };
+
     auto playerObject = [&](IconType iconType, int playerType) {
         auto wrapper = CCNode::create();
         wrapper->setContentSize({35, 35});
@@ -578,7 +626,15 @@ void ProfilePopup::refreshUserInfoUI() {
         if (iconType == IconType::Ufo) {
             player->setPositionY(player->getPositionY() - 7);
         }
-        return wrapper;
+
+        auto button = Button::createWithNode(wrapper, [this](geode::Button* sender) {
+            int type = sender->getTag();
+            if (type < 0 || type > 8) return;
+            auto gm = GameManager::sharedState();
+            ItemInfoPopup::create(m_iconIDs[type], gm->iconTypeToUnlockType(static_cast<IconType>(type)))->show();
+        });
+        button->setTag(static_cast<int>(iconType));
+        return button;
     };
 
     m_iconsMenu->addChild(playerObject(IconType::Cube, m_score->m_playerCube));
@@ -593,7 +649,7 @@ void ProfilePopup::refreshUserInfoUI() {
 
     m_iconsMenu->updateLayout();
 
-    auto oldProfileBtn = Button::createWithNode(AccountButtonSprite::createWithSpriteFrameName("PO-icon-person.png"_spr), [this](geode::Button* sender) {
+    auto oldProfileBtn = Button::createWithSpriteFrameName("PO-old.png"_spr, [this](geode::Button* sender) {
         onClose(sender);
         profile::onVanillaProfilePage = true;
         ProfilePage::create(m_score->m_accountID, m_ownProfile)->show();
@@ -614,15 +670,27 @@ void ProfilePopup::refreshUserInfoUI() {
             auto accountSettingsBtn = Button::createWithSpriteFrameName("accountBtn_settings_001.png", [this](geode::Button* sender) {
                 GJAccountSettingsLayer::create(m_score->m_accountID)->show();
             });
-            m_userOptionsMenu->addChild(accountSettingsBtn);
+            m_otherOptionsMenu->addChild(accountSettingsBtn);
         }
 
-        auto graySprite = CCSpriteGrayscale::createWithSpriteFrameName("accountBtn_notifications_001.png");
-        auto notificationBtn = Button::createWithNode(graySprite, [this](geode::Button* sender) {
-            //NotificationsPage::create()->show();
-            FLAlertLayer::create("Notifications Page", "Geode hasn't included <cy>Notification Page</c> on this platform yet.\nUse the <cg>vanilla profile page</c> to view this.", "OK")->show();
+        auto notificationBtn = Button::createWithSpriteFrameName("accountBtn_notifications_001.png", [this](geode::Button* sender) {
+            profile::notificationsOpenedFromProfilePopup = true;
+            NotificationsPage::create()->show();
         });
         m_userOptionsMenu->addChild(notificationBtn);
+
+        const int notificationCount = m_score->m_property65 + (gm->getGameVariable("0240") ? 0 : m_score->m_property66);
+        if (notificationCount > 0) {
+            // @geode-ignore(unknown-resource)
+            auto notiBadge = CCSprite::createWithSpriteFrameName("geode.loader/updates-failed.png");
+            notiBadge->setScale(0.8f);
+            notiBadge->setPosition({notificationBtn->getContentSize().width - 5.f, notificationBtn->getContentSize().height - 5.f});
+            notificationBtn->addChild(notiBadge);
+            auto notiCountLabel = geode::Label::create(numToString(notificationCount), "bigFont.fnt");
+            notiCountLabel->setLimitLabelWidth(notiBadge->getContentWidth(), .6f, 0.1f);
+            notiCountLabel->setPosition({notiBadge->getContentSize().width / 2.f, notiBadge->getContentSize().height / 2.f});
+            notiBadge->addChild(notiCountLabel);
+        }
 
         auto friendListBtn = Button::createWithSpriteFrameName("accountBtn_friends_001.png", [this](geode::Button* sender) {
             FriendsProfilePage::create(UserListType::Friends)->show();
@@ -672,16 +740,12 @@ void ProfilePopup::refreshUserInfoUI() {
     if (!noMessaging && (m_score->isCurrentUser() || (!blocked && canMessageUser))) {
         auto messageBtn = Button::createWithSpriteFrameName("accountBtn_messages_001.png", [this](geode::Button* sender) {
             if (!m_score) return;
-#if defined(GEODE_IS_IOS)
-            FLAlertLayer::create("Messages", "Opening messages from here isn't available on this platform yet.", "OK")->show();
-#else
             if (m_score->isCurrentUser()) {
                 MessageThreadsPage::create()->show();
                 return;
             }
             if (!hasAccount("send <cg>messages</c>")) return;
             NewThreadPopup::create(m_score->m_accountID, "", m_score->m_userName)->show();
-#endif
         });
         m_userOptionsMenu->addChild(messageBtn);
 
@@ -832,7 +896,7 @@ void ProfilePopup::refreshUserInfoUI() {
     if (!m_score->isCurrentUser() && m_score->m_friendReqStatus != 2) {
         auto glm = GameLevelManager::get();
         bool isFollowing = glm ? glm->isFollowingUser(m_score->m_accountID) : false;
-        auto followSprite = isFollowing ? AccountButtonSprite::createWithSpriteFrameName("gj_heartOn_001.png", 1.f, AccountBaseColor::Blue) : AccountButtonSprite::createWithSpriteFrameName("gj_heartOff_001.png", 1.f, AccountBaseColor::Gray);
+        auto followSprite = isFollowing ? AccountButtonSprite::createWithSpriteFrameName("followBtnOn_001.png", 1.2f, AccountBaseColor::Blue) : AccountButtonSprite::createWithSpriteFrameName("followBtnOff_001.png", 1.2f, AccountBaseColor::Gray);
         auto followUserBtn = Button::createWithNode(followSprite, [this](geode::Button* sender) {
             if (!m_score) return;
             if (m_score->isCurrentUser()) {
@@ -844,8 +908,10 @@ void ProfilePopup::refreshUserInfoUI() {
             // follow/unfollow the user
             if (glm->isFollowingUser(m_score->m_accountID)) {
                 glm->unfollowUser(m_score->m_accountID);
+                Notification::create(fmt::format("Unfollowed {}", m_score->m_userName), NotificationIcon::Info, 1.5f)->show();
             } else {
                 glm->followUser(m_score->m_accountID);
+                Notification::create(fmt::format("Followed {}", m_score->m_userName), NotificationIcon::Info, 1.5f)->show();
             }
 
             refreshUserInfoUI();
@@ -1093,6 +1159,7 @@ void ProfilePopup::refreshRatedLevelCell() {
         return;
     }
 
+    m_levelCell->m_compactView = false;
     m_levelCell->setUserFlag("profile-overhaul-level-cell");
     m_levelCell->setVisible(true);
 
@@ -1335,7 +1402,7 @@ void ProfilePopup::onInfo(CCObject* sender) {
     }
 
     auto message = fmt::format(
-        "<cl>AccountID:</c> {}\n<cd>UserID:</c> {}\n<cy>Stars:</c> {}\n<cb>Moons:</c> {}\n<cf>Diamonds:</c> {}\n<co>Secret Coins:</c> {}\n<cc>User Coins:</c> {}\n<cr>Demons:</c> {}",
+        "<cl>AccountID:</c> {}\n<cd>UserID:</c> {}\n<cy>Stars:</c> {}\n<cb>Moons:</c> {}\n<cf>Diamonds:</c> {}\n<co>Secret Coins:</c> {}\n<cc>User Coins:</c> {}\n<cr>Demons:</c> {}\n<cg>Followers:</c> {}",
         m_score->m_accountID,
         m_score->m_userID,
         GameToolbox::pointsToString(m_score->m_stars),
@@ -1343,7 +1410,8 @@ void ProfilePopup::onInfo(CCObject* sender) {
         GameToolbox::pointsToString(m_score->m_diamonds),
         GameToolbox::pointsToString(m_score->m_secretCoins),
         GameToolbox::pointsToString(m_score->m_userCoins),
-        GameToolbox::pointsToString(m_score->m_demons));
+        GameToolbox::pointsToString(m_score->m_demons),
+        GameToolbox::pointsToString(m_score->m_followerCount));
 
     if (m_score->m_creatorPoints > 0) {
         message += fmt::format("\n<cg>Creator Points:</c> {}", m_score->m_creatorPoints);

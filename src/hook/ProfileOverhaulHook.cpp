@@ -4,6 +4,7 @@
 #include <Geode/binding/GJLevelScoreCell.hpp>
 #include <Geode/modify/MenuLayer.hpp>
 #include <Geode/modify/MessageThreadsPage.hpp>
+#include <Geode/modify/NotificationsPage.hpp>
 #include <Geode/modify/FRequestProfilePage.hpp>
 #include <Geode/modify/FriendsProfilePage.hpp>
 #include <Geode/modify/ProfilePage.hpp>
@@ -25,7 +26,6 @@
 
 using namespace geode::prelude;
 
-
 //#if !defined(GEODE_IS_IOS)
 class $modify(MenuLayer) {
     void onMyProfile(CCObject*) {
@@ -43,6 +43,15 @@ class $modify(MessageThreadsPage) {
 };
 //#endif
 
+class $modify(NotificationsPage) {
+    void onClose(CCObject* sender) {
+        profile::suppressProfilePageReopen = profile::notificationsOpenedFromProfilePopup;
+        NotificationsPage::onClose(sender);
+        profile::suppressProfilePageReopen = false;
+        profile::notificationsOpenedFromProfilePopup = false;
+    }
+};
+
 // temp no address outside Android in the 2.2091 bindings
 //#if defined(GEODE_IS_ANDROID)
 class $modify(FRequestProfilePage) {
@@ -55,15 +64,15 @@ class $modify(FRequestProfilePage) {
 //#endif
 
 class $modify(FriendsProfilePage) {
-//#if defined(GEODE_IS_WINDOWS) || defined(GEODE_IS_ANDROID)
+    //#if defined(GEODE_IS_WINDOWS) || defined(GEODE_IS_ANDROID)
     void onClose(CCObject* sender) {
         profile::suppressProfilePageReopen = !profile::onVanillaProfilePage && m_type == UserListType::Friends;
         FriendsProfilePage::onClose(sender);
         profile::suppressProfilePageReopen = false;
     }
-//#endif
+    //#endif
 
-//#if defined(GEODE_IS_WINDOWS) || defined(GEODE_IS_ANDROID)
+    //#if defined(GEODE_IS_WINDOWS) || defined(GEODE_IS_ANDROID)
     // friend list rows are virtual in 2.2091, the row's button holds the score as its user object
     void onViewProfile(CCObject* sender) {
         auto node = typeinfo_cast<CCNode*>(sender);
@@ -74,13 +83,11 @@ class $modify(FriendsProfilePage) {
         }
         ProfilePopup::create(score->m_accountID, false)->show();
     }
-//#endif
+    //#endif
 };
-
 
 class $modify(ProfilePage) {
     bool init(int accountID, bool ownProfile) {
-        if (profile::suppressProfilePageReopen) return FLAlertLayer::init(150);
         if (!ProfilePage::init(accountID, ownProfile)) return false;
         return true;
     }
@@ -112,7 +119,7 @@ class $modify(ProfilePage) {
             // this runs again on every reload, and vanilla only clears its own buttons
             bottomMenu->removeChildByID("profile-overhaul-button");
             if (!score) return;
-            auto profileBtn = Button::createWithNode(AccountButtonSprite::createWithSpriteFrameName("PO-icon-person.png"_spr), [this, score](geode::Button* sender) {
+            auto profileBtn = Button::createWithSpriteFrameName("PO-new.png"_spr, [this, score](geode::Button* sender) {
                 profile::onVanillaProfilePage = false;
                 this->onClose(sender);
                 ProfilePopup::create(score->m_accountID, m_ownProfile)->show();
@@ -120,6 +127,7 @@ class $modify(ProfilePage) {
             profileBtn->setID("profile-overhaul-button");
             bottomMenu->addChild(profileBtn);
             bottomMenu->updateLayout();
+            if (!m_ownProfile && !m_score->isCurrentUser()) profileBtn->setScale(0.75f);
         }
     }
 };
