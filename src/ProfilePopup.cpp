@@ -22,6 +22,7 @@
 #include "Geode/ui/BasedButtonSprite.hpp"
 #include "Geode/ui/Layout.hpp"
 #include "Geode/ui/NineSlice.hpp"
+#include "Geode/ui/Scrollbar.hpp"
 #include "Geode/ui/Button.hpp"
 #include "Geode/ui/Popup.hpp"
 #include "Geode/utils/general.hpp"
@@ -208,7 +209,7 @@ bool ProfilePopup::init(int accountId, bool ownProfile) {
     m_leaderboardMenu->setContentSize({60, 65});
     m_leaderboardMenu->setID("leaderboard-menu");
     m_leaderboardMenu->m_bIgnoreAnchorPointForPosition = false;
-    m_leaderboardMenu->setLayout(ColumnLayout::create()->setCrossAxisOverflow(false)->setAutoScale(true)->setAxisReverse(true)->setCrossAxisAlignment(AxisAlignment::Start)->setCrossAxisLineAlignment(AxisAlignment::Start)->setGap(10.f));
+    m_leaderboardMenu->setLayout(ColumnLayout::create()->setCrossAxisOverflow(false)->setAutoScale(true)->setAxisReverse(true)->setCrossAxisAlignment(AxisAlignment::Start)->setCrossAxisLineAlignment(AxisAlignment::Start)->setAxisAlignment(AxisAlignment::End)->setGap(0.f));
     m_leaderboardMenu->setZOrder(5);
     m_leaderboardMenu->setScale(0.7f);
     m_mainLayer->addChildAtPosition(m_leaderboardMenu, Anchor::TopRight, {-80.f, -30.f}, {0.5, 0.5}, false);
@@ -250,12 +251,17 @@ bool ProfilePopup::init(int accountId, bool ownProfile) {
     iconsMenuBg->setZOrder(0);
     m_mainLayer->addChildAtPosition(iconsMenuBg, Anchor::Center, {0.f, 68.f}, {0.5, 0.5}, false);
 
-    m_commentsList = cue::ListNode::create({325, 85}, {191, 114, 62, 255}, cue::ListBorderStyle::Comments);
+    m_commentsList = cue::ListNode::create({315, 85}, {191, 114, 62, 255}, cue::ListBorderStyle::Comments);
     m_commentsList->setID("comments-list");
     m_commentsList->setZOrder(1);
     m_commentsList->setCellHeight(85.f);
     m_commentsList->setAutoUpdate(true);
-    m_mainLayer->addChildAtPosition(m_commentsList, Anchor::Center, {0.f, -7.f}, {0.5, 0.5}, false);
+    m_mainLayer->addChildAtPosition(m_commentsList, Anchor::Center, {-5.f, -7.f}, {0.5, 0.5}, false);
+
+    auto commentsScrollbar = geode::Scrollbar::create(m_commentsList->getScrollLayer());
+    commentsScrollbar->setID("comments-scrollbar");
+    commentsScrollbar->setZOrder(3);
+    m_commentsList->addChildAtPosition(commentsScrollbar, Anchor::Right, {8.f, 0.f}, {0.5, 0.5}, false);
 
     m_statusLabel = geode::Label::create("", "goldFont.fnt");
     m_statusLabel->setID("status-label");
@@ -280,6 +286,54 @@ bool ProfilePopup::init(int accountId, bool ownProfile) {
     levelCellBg->m_bIgnoreAnchorPointForPosition = false;
     levelCellBg->setZOrder(0);
     m_mainLayer->addChildAtPosition(levelCellBg, Anchor::Bottom, {0.f, 50.f}, {0.5, 0.5}, false);
+
+    m_bottomMenu = CCMenu::create();
+    m_bottomMenu->setContentSize({m_mainLayer->getContentSize().width, 29.f});
+    m_bottomMenu->setID("bottom-menu");
+    m_bottomMenu->m_bIgnoreAnchorPointForPosition = false;
+    m_bottomMenu->setLayout(RowLayout::create()->setGap(25.f)->setCrossAxisOverflow(false)->setAutoScale(true));
+    m_bottomMenu->setZOrder(3);
+    m_mainLayer->addChildAtPosition(m_bottomMenu, Anchor::Bottom, {0.f, 0.f}, {0.5f, 0.5f}, false);
+
+    auto showRatedLevelBtn = geode::Button::createWithNode(
+        AccountButtonSprite::createWithSpriteFrameName("GJ_starsIcon_001.png", 1.1f, AccountBaseColor::Blue),
+        [this](geode::Button*) {
+            if (m_levelModeToggle) {
+                m_levelModeToggle->toggle(true);
+            }
+        });
+    auto showLatestLevelBtn = geode::Button::createWithNode(
+        AccountButtonSprite::createWithSpriteFrameName("GJ_sRecentIcon_001.png", 1.1f, AccountBaseColor::Gray),
+        [this](geode::Button*) {
+            if (m_levelModeToggle) {
+                m_levelModeToggle->toggle(true);
+            }
+        });
+    if (!showRatedLevelBtn || !showLatestLevelBtn) {
+        return false;
+    }
+    m_levelModeToggle = geode::Toggler::create(showRatedLevelBtn, showLatestLevelBtn, [this](geode::Toggler*, bool showLatestLevel) {
+        m_levelModeChangedByUser = true;
+        m_showLatestLevel = showLatestLevel;
+        m_ratedLevelPage = 0;
+        m_ratedLevelSearchKey.clear();
+        m_ratedLevelFetchCompleted = false;
+        m_ratedLevelFetchFailed = false;
+        m_levelCell = nullptr;
+        m_spinner = nullptr;
+        m_noneLabel = nullptr;
+        if (m_levelContainer) {
+            m_levelContainer->removeAllChildrenWithCleanup(true);
+        }
+        refreshRatedLevelCell();
+    });
+    if (!m_levelModeToggle) {
+        return false;
+    }
+    m_levelModeToggle->setEnabled(false);
+    m_levelModeToggle->setID("level-mode-toggle");
+    m_levelModeToggle->setVisible(false);
+    m_bottomMenu->addChild(m_levelModeToggle, 2);
 
     // right side panel
     m_swapMenu = CCMenu::create();
@@ -358,12 +412,22 @@ void ProfilePopup::refreshUserInfoUI() {
     m_socialsMenu->removeAllChildren();
     m_leaderboardMenu->removeAllChildren();
 
+    auto gm = GameManager::sharedState();
+
     if (auto discordLabel = m_mainLayer->getChildByID("discord-username")) {
         discordLabel->removeFromParentAndCleanup(true);
     }
     m_usernameMenu->setPositionY(m_usernameMenuBaseY);
 
     if (m_buttonMenu) m_buttonMenu->removeAllChildren();
+    if (m_bottomMenu) {
+        m_bottomMenu->removeChildByID("info-btn");
+        m_bottomMenu->removeChildByID("refresh-btn");
+        m_bottomMenu->removeChildByID("mod-settings-btn");
+    }
+    if (m_levelModeToggle) {
+        m_levelModeToggle->setVisible(m_score != nullptr);
+    }
     if (!m_score) {
         m_usernameMenu->updateLayout();
         m_statsMenu->updateLayout();
@@ -378,14 +442,13 @@ void ProfilePopup::refreshUserInfoUI() {
     }
 
     const bool isBlocked = m_score->m_friendReqStatus == 2;
+    bool hideComments = gm->getGameVariable("0218") || gm->getGameVariable("0219") || gm->getGameVariable("0076");
     m_statsMenu->setVisible(!isBlocked);
-    if (isBlocked) {
+    if (isBlocked || hideComments) {
         if (m_commentsList) m_commentsList->clear();
         showCommentsStatus();
-        m_commentsHiddenByBlock = true;
-    } else if (m_commentsHiddenByBlock) {
+    } else if (hideComments) {
         // nothing was loaded while blocked, so the posts have to be fetched now
-        m_commentsHiddenByBlock = false;
         refreshComments();
     }
 
@@ -398,13 +461,23 @@ void ProfilePopup::refreshUserInfoUI() {
     m_ratedLevelSearchKey.clear();
     m_ratedLevelFetchCompleted = false;
     m_ratedLevelFetchFailed = false;
+    if (!m_levelModeChangedByUser) {
+        m_showLatestLevel = m_score->m_creatorPoints == 0;
+    }
+    if (m_levelModeToggle) {
+        m_levelModeToggle->setToggled(m_showLatestLevel);
+    }
 
     log::debug("refresh user score UI: username={}, stars={}, demons={}, creator points={}", m_score->m_userName, m_score->m_stars, m_score->m_demons, m_score->m_creatorPoints);
-    auto infoSpr = CCSpriteGrayscale::createWithSpriteFrameName("GJ_infoIcon_001.png");
+    auto infoSpr = CCSprite::createWithSpriteFrameName("dtrack_list_001.png");
+    infoSpr->setScale(1.4f);
     auto infoBtn = geode::Button::createWithNode(infoSpr, [this](geode::Button* sender) {
         this->onInfo(sender);
     });
-    if (m_buttonMenu) m_buttonMenu->addChildAtPosition(infoBtn, Anchor::TopRight, {-5.f, -5.f}, {0.5f, 0.5f}, false);
+    infoBtn->setID("info-btn");
+
+    m_bottomMenu->addChild(infoBtn, 3);
+    m_bottomMenu->updateLayout();
 
     std::string displayName = m_score->m_userName;
     if (m_score->m_friendReqStatus == 1) {
@@ -627,10 +700,9 @@ void ProfilePopup::refreshUserInfoUI() {
             player->setPositionY(player->getPositionY() - 7);
         }
 
-        auto button = Button::createWithNode(wrapper, [this](geode::Button* sender) {
+        auto button = Button::createWithNode(wrapper, [this, gm](geode::Button* sender) {
             int type = sender->getTag();
             if (type < 0 || type > 8) return;
-            auto gm = GameManager::sharedState();
             ItemInfoPopup::create(m_iconIDs[type], gm->iconTypeToUnlockType(static_cast<IconType>(type)))->show();
         });
         button->setTag(static_cast<int>(iconType));
@@ -658,7 +730,6 @@ void ProfilePopup::refreshUserInfoUI() {
     m_swapMenu->updateLayout();
 
     // same rules vanilla ProfilePage uses: 0218 / 0219 are the parental safe and offline modes, 0243 disables messaging
-    auto gm = GameManager::get();
     const bool safeOrOffline = gm->getGameVariable("0218") || gm->getGameVariable("0219");
     const bool noMessaging = safeOrOffline || gm->getGameVariable("0243");
 
@@ -805,6 +876,15 @@ void ProfilePopup::refreshUserInfoUI() {
         m_userOptionsMenu->addChild(blockBtn);
     }
 
+    if (!m_score->m_property71 && !m_score->isCurrentUser()) {  // no profile action
+        // @geode-ignore(unknown-resource)
+        auto reportBtn = Button::createWithNode(AccountButtonSprite::createWithSpriteFrameName("geode.loader/exclamation-red.png", 1.2f, AccountBaseColor::Gray), [this](geode::Button* sender) {
+            if (!m_score || m_score->m_accountID < 1) return;
+            if (auto popup = ReportPopup::createForUser(m_score)) popup->show();
+        });
+        m_userOptionsMenu->addChild(reportBtn);
+    }
+
     const bool showFriendButtons = !noMessaging && !blocked && !m_score->isCurrentUser();
 
     if (showFriendButtons && m_score->m_friendReqStatus == 0 && m_score->m_friendStatus != 1) {
@@ -926,7 +1006,9 @@ void ProfilePopup::refreshUserInfoUI() {
         this->refreshComments();
     });
     refreshBtn->setScale(0.6f);
-    m_buttonMenu->addChildAtPosition(refreshBtn, Anchor::BottomLeft, {0.f, 0.f});
+    refreshBtn->setID("refresh-btn");
+    m_bottomMenu->addChild(refreshBtn, 1);
+    m_bottomMenu->updateLayout();
 
     if (Mod::get()->getSettingValue<bool>("showModSettingsButton")) {
         // @geode-ignore(unknown-resource)
@@ -934,7 +1016,9 @@ void ProfilePopup::refreshUserInfoUI() {
             openSettingsPopup(getMod());
         });
         modSettingsBtn->setScale(0.6f);
-        m_buttonMenu->addChildAtPosition(modSettingsBtn, Anchor::BottomRight, {0.f, 0.f});
+        modSettingsBtn->setID("mod-settings-btn");
+        m_bottomMenu->addChild(modSettingsBtn, 4);
+        m_bottomMenu->updateLayout();
     }
 
     // middle right menu
@@ -1085,7 +1169,7 @@ void ProfilePopup::refreshRatedLevelCell() {
     searchObj->m_page = m_ratedLevelPage;
     auto key = searchObj->getKey();
     CCArray* levels = nullptr;
-    const bool showLatestLevel = m_score->m_creatorPoints == 0;
+    const bool showLatestLevel = m_showLatestLevel;
 
     if (key && key[0] && m_ratedLevelSearchKey != key) {
         m_ratedLevelFetchCompleted = false;
@@ -1099,7 +1183,7 @@ void ProfilePopup::refreshRatedLevelCell() {
 
     if (!levels || levels->count() == 0) {
         if (m_ratedLevelSearchKey == key && (m_ratedLevelFetchCompleted || m_ratedLevelFetchFailed)) {
-            showNoRatedLevelLabel(showLatestLevel);
+            showNoshowRatedLevelBtn(showLatestLevel);
             return;
         }
 
@@ -1139,7 +1223,7 @@ void ProfilePopup::refreshRatedLevelCell() {
     }
 
     if (!ratedLevel) {
-        if (m_score->m_creatorPoints > 0) {
+        if (!showLatestLevel && m_score->m_creatorPoints > 0) {
             ++m_ratedLevelPage;
             m_ratedLevelSearchKey.clear();
             m_ratedLevelFetchCompleted = false;
@@ -1148,7 +1232,7 @@ void ProfilePopup::refreshRatedLevelCell() {
             return;
         }
 
-        showNoRatedLevelLabel(showLatestLevel);
+        showNoshowRatedLevelBtn(showLatestLevel);
         return;
     }
 
@@ -1256,7 +1340,7 @@ void ProfilePopup::showGradientBackground(ccColor3B startColor, ccColor3B endCol
     }
 }
 
-void ProfilePopup::showNoRatedLevelLabel(bool showLatestLevel) {
+void ProfilePopup::showNoshowRatedLevelBtn(bool showLatestLevel) {
     if (m_spinner) {
         m_spinner->removeFromParent();
         m_spinner = nullptr;

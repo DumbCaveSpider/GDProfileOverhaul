@@ -5,8 +5,8 @@
 - Added Follower count in the new profile page
 - Fixed inconsistent button sizes on the vanilla and new profile page
 - Added Notifications Functionality to the new profile page
-- Added [Badgified](mod:dasshu.badgified) support to the new profile page
-<mod:dasshu.badgified>
+- Added Scrollbar on the comment list
+- Added Toggle for showing rated or latest level on the profile page
 
 ## v1.0.5
 

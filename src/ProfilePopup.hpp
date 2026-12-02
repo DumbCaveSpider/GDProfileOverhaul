@@ -2,6 +2,7 @@
 
 #include <Geode/Geode.hpp>
 #include <Geode/ui/Label.hpp>
+#include <Geode/ui/Toggler.hpp>
 #include <Geode/utils/web.hpp>
 #include <Geode/binding/ShareCommentDelegate.hpp>
 #include <Geode/binding/ShareCommentLayer.hpp>
@@ -47,6 +48,7 @@ private:
     CCMenu* m_closeMenu;
     CCMenu* m_userOptionsMenu;
     CCMenu* m_otherOptionsMenu;
+    CCMenu* m_bottomMenu = nullptr;
 
     // center panel
     CCMenu* m_usernameMenu;
@@ -60,7 +62,6 @@ private:
     // comments UI
     LoadingSpinner* m_commentsSpinner = nullptr;
     geode::Label* m_statusLabel = nullptr;
-    bool m_commentsHiddenByBlock = false;
 
     // leaderboard menu
     CCMenu* m_leaderboardMenu;
@@ -74,6 +75,9 @@ private:
     LoadingSpinner* m_spinner = nullptr;
     LevelCell* m_levelCell = nullptr;
     geode::Label* m_noneLabel = nullptr;
+    geode::Toggler* m_levelModeToggle = nullptr;
+    bool m_showLatestLevel = false;
+    bool m_levelModeChangedByUser = false;
     int m_ratedLevelPage = 0;
     bool m_ratedLevelFetchCompleted = false;
     bool m_ratedLevelFetchFailed = false;
@@ -104,6 +108,7 @@ private:
     void requestMoonLeaderboardRank();
     void prepareUploadAction();
     void showUploadPopup(char const* text);
+    void showNoshowRatedLevelBtn(bool showLatestLevel);
 
     void showGradientBackground(ccColor3B startColor, ccColor3B endColor);
     Ref<CCLayerGradient> m_gradient = nullptr;

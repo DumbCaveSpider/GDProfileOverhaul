@@ -8,12 +8,11 @@
 	},
 	"id": "arcticwoof.profile_overhaul",
 	"name": "Profile Overhaul",
-	"version": "v1.0.5",
+	"version": "v1.0.6",
 	"developer": "ArcticWoof",
 	"description": "Changes the entire Profile Page",
 	"dependencies": {
-		"geode.node-ids": ">=v1.23.3",
-		"dasshu.badgified": ">=v1.0.0"
+		"geode.node-ids": ">=v1.23.3"
 	},
 	"resources": {
 		"spritesheets": {
