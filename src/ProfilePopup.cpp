@@ -88,6 +88,10 @@ static bool hasAccount(char const* action) {
     return false;
 }
 
+static void showUnavailableOnPlatform() {
+    FLAlertLayer::create("Unavailable", "This button isn't available on this platform.", "OK")->show();
+}
+
 ProfilePopup* ProfilePopup::create(int accountId, bool ownProfile) {
     auto ret = new ProfilePopup();
     if (ret && ret->init(accountId, ownProfile)) {
@@ -845,7 +849,15 @@ void ProfilePopup::refreshUserInfoUI() {
     }
 
     if (blocked && !m_score->isCurrentUser()) {
-        auto unblockBtn = Button::createWithSpriteFrameName("accountBtn_unblock_001.png", [this](geode::Button* sender) {
+        #if defined(GEODE_IS_MACOS)
+        auto unblockSprite = CCSpriteGrayscale::createWithSpriteFrameName("accountBtn_unblock_001.png");
+        #else
+        auto unblockSprite = CCSprite::createWithSpriteFrameName("accountBtn_unblock_001.png");
+        #endif
+        auto unblockBtn = Button::createWithNode(unblockSprite, [this](geode::Button* sender) {
+            #if defined(GEODE_IS_MACOS)
+            showUnavailableOnPlatform();
+            #else
             if (!m_score || !hasAccount("block <cg>users</c>")) return;
             createQuickPopup(
                 "Unblock user",
@@ -857,13 +869,22 @@ void ProfilePopup::refreshUserInfoUI() {
                     prepareUploadAction();
                     if (GameLevelManager::get()->unblockUser(m_score->m_accountID)) showUploadPopup("Unblocking user...");
                 });
+            #endif
         });
         m_userOptionsMenu->addChild(unblockBtn);
     }
 
     // moderators can't be blocked
     if (!blocked && !m_score->isCurrentUser() && m_score->m_modBadge != 1 && m_score->m_modBadge != 2) {
-        auto blockBtn = Button::createWithSpriteFrameName("accountBtn_blocked_001.png", [this](geode::Button* sender) {
+        #if defined(GEODE_IS_MACOS)
+        auto blockSprite = CCSpriteGrayscale::createWithSpriteFrameName("accountBtn_blocked_001.png");
+        #else
+        auto blockSprite = CCSprite::createWithSpriteFrameName("accountBtn_blocked_001.png");
+        #endif
+        auto blockBtn = Button::createWithNode(blockSprite, [this](geode::Button* sender) {
+            #if defined(GEODE_IS_MACOS)
+            showUnavailableOnPlatform();
+            #else
             if (!m_score || !hasAccount("block <cg>users</c>")) return;
             createQuickPopup(
                 "Block user",
@@ -882,15 +903,25 @@ void ProfilePopup::refreshUserInfoUI() {
                     prepareUploadAction();
                     if (GameLevelManager::get()->blockUser(m_score->m_accountID)) showUploadPopup("Blocking user...");
                 });
+            #endif
         });
         m_userOptionsMenu->addChild(blockBtn);
     }
 
     if (!m_score->m_property71 && !m_score->isCurrentUser()) {  // no profile action
         // @geode-ignore(unknown-resource)
-        auto reportBtn = Button::createWithNode(AccountButtonSprite::createWithSpriteFrameName("geode.loader/exclamation-red.png", 1.2f, AccountBaseColor::Gray), [this](geode::Button* sender) {
+        #if defined(GEODE_IS_MACOS)
+        auto reportSprite = CCSpriteGrayscale::createWithSpriteFrameName("geode.loader/exclamation-red.png");
+        #else
+        auto reportSprite = AccountButtonSprite::createWithSpriteFrameName("geode.loader/exclamation-red.png", 1.2f, AccountBaseColor::Gray);
+        #endif
+        auto reportBtn = Button::createWithNode(reportSprite, [this](geode::Button* sender) {
+            #if defined(GEODE_IS_MACOS)
+            showUnavailableOnPlatform();
+            #else
             if (!m_score || m_score->m_accountID < 1) return;
             if (auto popup = ReportPopup::createForUser(m_score)) popup->show();
+            #endif
         });
         m_userOptionsMenu->addChild(reportBtn);
     }
@@ -908,7 +939,15 @@ void ProfilePopup::refreshUserInfoUI() {
     }
 
     if (showFriendButtons && m_score->m_friendReqStatus == 1) {
-        auto friendBtn = Button::createWithSpriteFrameName("accountBtn_removeFriend_001.png", [this](geode::Button* sender) {
+        #if defined(GEODE_IS_MACOS)
+        auto friendSprite = CCSpriteGrayscale::createWithSpriteFrameName("accountBtn_removeFriend_001.png");
+        #else
+        auto friendSprite = CCSprite::createWithSpriteFrameName("accountBtn_removeFriend_001.png");
+        #endif
+        auto friendBtn = Button::createWithNode(friendSprite, [this](geode::Button* sender) {
+            #if defined(GEODE_IS_MACOS)
+            showUnavailableOnPlatform();
+            #else
             if (!m_score || !hasAccount("add <cg>friends</c>")) return;
             createQuickPopup(
                 "Unfriend",
@@ -920,6 +959,7 @@ void ProfilePopup::refreshUserInfoUI() {
                     prepareUploadAction();
                     if (GameLevelManager::get()->removeFriend(m_score->m_accountID)) showUploadPopup("Removing friend...");
                 });
+            #endif
         });
         m_userOptionsMenu->addChild(friendBtn);
     }
@@ -986,8 +1026,15 @@ void ProfilePopup::refreshUserInfoUI() {
     if (!m_score->isCurrentUser() && m_score->m_friendReqStatus != 2) {
         auto glm = GameLevelManager::get();
         bool isFollowing = glm ? glm->isFollowingUser(m_score->m_accountID) : false;
+        #if defined(GEODE_IS_MACOS)
+        auto followSprite = CCSpriteGrayscale::createWithSpriteFrameName(isFollowing ? "followBtnOn_001.png" : "followBtnOff_001.png");
+        #else
         auto followSprite = isFollowing ? AccountButtonSprite::createWithSpriteFrameName("followBtnOn_001.png", 1.2f, AccountBaseColor::Blue) : AccountButtonSprite::createWithSpriteFrameName("followBtnOff_001.png", 1.2f, AccountBaseColor::Gray);
+        #endif
         auto followUserBtn = Button::createWithNode(followSprite, [this](geode::Button* sender) {
+            #if defined(GEODE_IS_MACOS)
+            showUnavailableOnPlatform();
+            #else
             if (!m_score) return;
             if (m_score->isCurrentUser()) {
                 log::error("cannot follow/unfollow yourself");
@@ -1005,6 +1052,7 @@ void ProfilePopup::refreshUserInfoUI() {
             }
 
             refreshUserInfoUI();
+            #endif
         });
         m_otherOptionsMenu->addChild(followUserBtn);
         m_otherOptionsMenu->updateLayout();

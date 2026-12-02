@@ -5,8 +5,13 @@
 #include <Geode/modify/MenuLayer.hpp>
 #if !defined(GEODE_IS_IOS)
 #include <Geode/modify/MessageThreadsPage.hpp>
-#endif
 #include <Geode/modify/NotificationsPage.hpp>
+#include <Geode/modify/LevelListLayer.hpp>
+#include <Geode/modify/LevelListCell.hpp>
+#include <Geode/modify/GJMessageCell.hpp>
+#include <Geode/modify/GJLevelScoreCell.hpp>
+#include <Geode/modify/GJCompactUserCell.hpp>
+#endif
 //#include <Geode/modify/FRequestProfilePage.hpp>
 #include <Geode/modify/FriendsProfilePage.hpp>
 #include <Geode/modify/ProfilePage.hpp>
@@ -14,12 +19,7 @@
 #include <Geode/modify/GJRequestCell.hpp>
 #include <Geode/modify/GJScoreCell.hpp>
 #include <Geode/modify/LevelInfoLayer.hpp>
-#include <Geode/modify/LevelListLayer.hpp>
-#include <Geode/modify/LevelListCell.hpp>
 #include <Geode/modify/CommentCell.hpp>
-#include <Geode/modify/GJMessageCell.hpp>
-#include <Geode/modify/GJLevelScoreCell.hpp>
-#include <Geode/modify/GJCompactUserCell.hpp>
 #include <Geode/modify/InfoLayer.hpp>
 #include <Geode/Geode.hpp>
 #include "../include/ProfileOverhaulConstant.hpp"
@@ -35,7 +35,7 @@ class $modify(MenuLayer) {
     }
 };
 //#endif
-//#if defined(GEODE_IS_WINDOWS) || defined(GEODE_IS_ANDROID)
+#if !defined(GEODE_IS_IOS)
 class $modify(MessageThreadsPage) {
     void onClose(CCObject* sender) {
         profile::suppressProfilePageReopen = !profile::onVanillaProfilePage;
@@ -53,6 +53,7 @@ class $modify(NotificationsPage) {
         profile::notificationsOpenedFromProfilePopup = false;
     }
 };
+#endif
 
 // temp no address outside Android in the 2.2091 bindings
 //#if defined(GEODE_IS_ANDROID)
@@ -74,7 +75,7 @@ class $modify(FriendsProfilePage) {
     }
     //#endif
 
-    //#if defined(GEODE_IS_WINDOWS) || defined(GEODE_IS_ANDROID)
+#if !defined(GEODE_IS_IOS)
     // friend list rows are virtual in 2.2091, the row's button holds the score as its user object
     void onViewProfile(CCObject* sender) {
         auto node = typeinfo_cast<CCNode*>(sender);
@@ -85,7 +86,7 @@ class $modify(FriendsProfilePage) {
         }
         ProfilePopup::create(score->m_accountID, false)->show();
     }
-    //#endif
+#endif
 };
 
 class $modify(ProfilePage) {
@@ -166,21 +167,21 @@ class $modify(LevelInfoLayer) {
 };
 //#endif
 
-//#if !defined(GEODE_IS_IOS)
+#if !defined(GEODE_IS_IOS)
 class $modify(LevelListLayer) {
     void onViewProfile(CCObject* sender) {
         ProfilePopup::create(m_levelList->m_accountID, false)->show();
     }
 };
-//#endif
+#endif
 
-//#if !defined(GEODE_IS_IOS)
+#if !defined(GEODE_IS_IOS)
 class $modify(LevelListCell) {
     void onViewProfile(CCObject* sender) {
         ProfilePopup::create(m_levelList->m_accountID, false)->show();
     }
 };
-//#endif
+#endif
 
 //#if !defined(GEODE_IS_IOS)
 class $modify(CommentCell) {
@@ -190,29 +191,29 @@ class $modify(CommentCell) {
 };
 //#endif
 
-//#if !defined(GEODE_IS_IOS)
+#if !defined(GEODE_IS_IOS)
 class $modify(GJMessageCell) {
     void onViewProfile(CCObject* sender) {
         ProfilePopup::create(m_message->m_accountID, false)->show();
     }
 };
-//#endif
+#endif
 
-//#if !defined(GEODE_IS_IOS)
+#if !defined(GEODE_IS_IOS)
 class $modify(GJLevelScoreCell) {
     void onViewProfile(CCObject* sender) {
         ProfilePopup::create(m_userScore->m_accountID, false)->show();
     }
 };
-//#endif
+#endif
 
-//#if defined(GEODE_IS_ANDROID)
+#if !defined(GEODE_IS_IOS)
 class $modify(GJCompactUserCell) {
     void onViewProfile(CCObject* sender) {
         ProfilePopup::create(m_userScore->m_accountID, false)->show();
     }
 };
-//#endif
+#endif
 
 //#if !defined(GEODE_IS_IOS)
 class $modify(InfoLayer) {
