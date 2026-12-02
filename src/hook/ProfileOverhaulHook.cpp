@@ -5,7 +5,7 @@
 #include <Geode/modify/MenuLayer.hpp>
 #include <Geode/modify/MessageThreadsPage.hpp>
 #include <Geode/modify/NotificationsPage.hpp>
-#include <Geode/modify/FRequestProfilePage.hpp>
+//#include <Geode/modify/FRequestProfilePage.hpp>
 #include <Geode/modify/FriendsProfilePage.hpp>
 #include <Geode/modify/ProfilePage.hpp>
 #include <Geode/modify/LevelCell.hpp>
@@ -54,13 +54,13 @@ class $modify(NotificationsPage) {
 
 // temp no address outside Android in the 2.2091 bindings
 //#if defined(GEODE_IS_ANDROID)
-class $modify(FRequestProfilePage) {
-    void onClose(CCObject* sender) {
-        profile::suppressProfilePageReopen = !profile::onVanillaProfilePage && m_sent == false;
-        FRequestProfilePage::onClose(sender);
-        profile::suppressProfilePageReopen = false;
-    }
-};
+// class $modify(FRequestProfilePage) {
+//     void onClose(CCObject* sender) {
+//         profile::suppressProfilePageReopen = !profile::onVanillaProfilePage && m_sent == false;
+//         FRequestProfilePage::onClose(sender);
+//         profile::suppressProfilePageReopen = false;
+//     }
+// };
 //#endif
 
 class $modify(FriendsProfilePage) {
