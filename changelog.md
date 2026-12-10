@@ -1,6 +1,10 @@
 ## v1.0.7
 
 - Added functionality on other devices
+- Added "Always Show Vanilla Profile Page" in mod settings
+  - (This won't show nicely on other elements of the custom profile page.)
+- Removed "Show Gradient Background" in mod settings
+- Added Modding support for the profile page via `ProfilePopup::get()` <cy>(See Mod Description for more info)</c>
 
 ## v1.0.6
 

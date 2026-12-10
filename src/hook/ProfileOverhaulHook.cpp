@@ -123,66 +123,111 @@ class $modify(ProfilePage) {
 
 class $modify(LevelCell) {
     void onViewProfile(CCObject* sender) {
+        if (Mod::get()->getSettingValue<bool>("alwaysShowVanillaProfilePage")) {
+            LevelCell::onViewProfile(sender);
+            return;
+        }
         ProfilePopup::create(this->m_level->m_accountID, false)->show();
+        ProfilePopup::get();
     }
 };
 
 class $modify(GJRequestCell) {
     void onViewProfile(CCObject* sender) {
+        if (Mod::get()->getSettingValue<bool>("alwaysShowVanillaProfilePage")) {
+            GJRequestCell::onViewProfile(sender);
+            return;
+        }
         ProfilePopup::create(m_score->m_accountID, false)->show();
     }
 };
 
 class $modify(GJScoreCell) {
     void onViewProfile(CCObject* sender) {
+        if (Mod::get()->getSettingValue<bool>("alwaysShowVanillaProfilePage")) {
+            GJScoreCell::onViewProfile(sender);
+            return;
+        }
         ProfilePopup::create(m_score->m_accountID, false)->show();
     }
 };
 
 class $modify(LevelInfoLayer) {
     void onViewProfile(CCObject* sender) {
+        if (Mod::get()->getSettingValue<bool>("alwaysShowVanillaProfilePage")) {
+            LevelInfoLayer::onViewProfile(sender);
+            return;
+        }
         ProfilePopup::create(m_level->m_accountID, false)->show();
     }
 };
 
 class $modify(LevelListLayer) {
     void onViewProfile(CCObject* sender) {
+        if (Mod::get()->getSettingValue<bool>("alwaysShowVanillaProfilePage")) {
+            LevelListLayer::onViewProfile(sender);
+            return;
+        }
         ProfilePopup::create(m_levelList->m_accountID, false)->show();
     }
 };
 
 class $modify(LevelListCell) {
     void onViewProfile(CCObject* sender) {
+        if (Mod::get()->getSettingValue<bool>("alwaysShowVanillaProfilePage")) {
+            LevelListCell::onViewProfile(sender);
+            return;
+        }
         ProfilePopup::create(m_levelList->m_accountID, false)->show();
     }
 };
 
 class $modify(CommentCell) {
     void onViewProfile(CCObject* sender) {
+        if (Mod::get()->getSettingValue<bool>("alwaysShowVanillaProfilePage")) {
+            CommentCell::onViewProfile(sender);
+            return;
+        }
         ProfilePopup::create(m_comment->m_accountID, false)->show();
     }
 };
 
 class $modify(GJMessageCell) {
     void onViewProfile(CCObject* sender) {
+        if (Mod::get()->getSettingValue<bool>("alwaysShowVanillaProfilePage")) {
+            GJMessageCell::onViewProfile(sender);
+            return;
+        }
         ProfilePopup::create(m_message->m_accountID, false)->show();
     }
 };
 
 class $modify(GJLevelScoreCell) {
     void onViewProfile(CCObject* sender) {
+        if (Mod::get()->getSettingValue<bool>("alwaysShowVanillaProfilePage")) {
+            GJLevelScoreCell::onViewProfile(sender);
+            return;
+        }
         ProfilePopup::create(m_userScore->m_accountID, false)->show();
     }
 };
 
 class $modify(GJCompactUserCell) {
     void onViewProfile(CCObject* sender) {
+        if (Mod::get()->getSettingValue<bool>("alwaysShowVanillaProfilePage")) {
+            GJCompactUserCell::onViewProfile(sender);
+            return;
+        }
         ProfilePopup::create(m_userScore->m_accountID, false)->show();
     }
 };
 
 class $modify(InfoLayer) {
     void onMore(CCObject* sender) {
+        if (Mod::get()->getSettingValue<bool>("alwaysShowVanillaProfilePage")) {
+            InfoLayer::onMore(sender);
+            return;
+        }
         if (m_level) ProfilePopup::create(m_level->m_accountID, false)->show();
         if (m_levelList) ProfilePopup::create(m_levelList->m_accountID, false)->show();
         if (m_score) ProfilePopup::create(m_score->m_accountID, false)->show();

@@ -22,6 +22,29 @@
 
 ---
 
+### Other Mod Support
+#### <cy>**(This is still work in progress and may not work correctly yet.)**</c>
+<cc>For mod developers</c>, they can modify the profile page by using the <cl>`ProfilePopup::get()`</c> function. 
+This function returns a pointer to the current <cl>`ProfilePopup`</c> instance, allowing you to <cg>access and modify</c> its properties and methods. Ensure to use the <co>**Node IDs**</c> on the profile page to modify the correct elements.
+
+```cpp
+#include <arcticwoof.profile_overhaul/API.hpp>
+
+void modifyProfilePopup() {
+    ProfilePopup* profilePopup = ProfilePopup::get();
+    if (profilePopup) {
+        // add a button to the user-options-menu
+        // some made up code to show how it meant to work
+        profilePopup->getID("user-options-menu")->addChild(
+            Button::createWithSpriteFrameName(
+            "modBadge_01_001.png", [this](geode::Button* sender) {
+                // do something when the button is clicked
+            });
+        )
+    }
+}
+```
+
 ### Credits
 
 - <cg>**Concepts Design**</c>: [delldex](user:11383938)

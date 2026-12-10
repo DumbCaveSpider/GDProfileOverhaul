@@ -19,6 +19,7 @@ class ProfilePopup : public geode::Popup, public UserInfoDelegate, public LevelC
 
 public:
     static ProfilePopup* create(int accountId, bool ownProfile);
+    static ProfilePopup* get();
     bool init(int accountId, bool ownProfile);
     ~ProfilePopup() override;
 
@@ -42,7 +43,8 @@ public:
 private:
     GJUserScore* m_score;
     std::array<int, 9> m_iconIDs{};
-    ProfilePopup* m_profilePopup = nullptr;
+    NineSlice* m_background = nullptr;
+    static inline ProfilePopup* m_profilePopup = nullptr;
 
     // left side panel
     CCMenu* m_closeMenu;
@@ -110,7 +112,6 @@ private:
     void showUploadPopup(char const* text);
     void showNoshowRatedLevelBtn(bool showLatestLevel);
 
-    void showGradientBackground(ccColor3B startColor, ccColor3B endColor);
     Ref<CCLayerGradient> m_gradient = nullptr;
 
 protected:

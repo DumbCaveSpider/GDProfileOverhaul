@@ -30,6 +30,9 @@
 #include "include/ProfileOverhaulConstant.hpp"
 #include "FriendNotePopup.hpp"
 
+#define GEODE_DEFINE_EVENT_EXPORTS
+#include "include/API.hpp"
+
 std::pair<std::string, std::string> loadFriendNoteFromFile(int accountId);
 
 static std::string getRankIconForGlobalRank(int globalRank) {
@@ -102,6 +105,16 @@ ProfilePopup* ProfilePopup::create(int accountId, bool ownProfile) {
     return nullptr;
 }
 
+ProfilePopup* ProfilePopup::get() {
+    log::debug("m_profilePopup: {}", (void*)m_profilePopup);
+    return m_profilePopup;
+}
+
+geode::Result<ProfilePopup*> profile::api::get() {
+    if (auto popup = ProfilePopup::get()) return geode::Ok(popup);
+    return geode::Err("No profile popup is open");
+}
+
 ProfilePopup::~ProfilePopup() {
     auto glm = GameLevelManager::get();
     if (glm) {
@@ -138,11 +151,14 @@ ProfilePopup::~ProfilePopup() {
 }
 
 bool ProfilePopup::init(int accountId, bool ownProfile) {
-    if (!Popup::init(440.f, 290.f)) {
+    const char* backgroundTexture = Mod::get()->getSettingValue<bool>("playerColorBackground")
+        ? "square02d_001.png"
+        : "GJ_square01.png";
+    if (!Popup::init(440.f, 290.f, backgroundTexture)) {
         return false;
     }
 
-    m_profilePopup = Ref<ProfilePopup>(this);
+    m_profilePopup = this;
     profile::onVanillaProfilePage = false;
 
     // check if is actually your own profile
@@ -1136,7 +1152,11 @@ void ProfilePopup::refreshUserInfoUI() {
     }
     m_leaderboardMenu->updateLayout();
 
-    // if (Mod::get()->getSettingValue<bool>("showGradientBackground")) showGradientBackground(GameManager::get()->colorForIdx(m_score->m_color1), GameManager::get()->colorForIdx(m_score->m_color2));
+    if (Mod::get()->getSettingValue<bool>("playerColorBackground")) {
+        if (auto background = typeinfo_cast<NineSlice*>(m_mainLayer->getChildByID("background"))) {
+            background->setColor(GameManager::get()->colorForIdx(m_score->m_color1));
+        }
+    }
 
     refreshRatedLevelCell();
 }
@@ -1315,39 +1335,6 @@ void ProfilePopup::refreshRatedLevelCell() {
         if (m_levelContainer) m_levelContainer->addChild(levelCellClippingNode);
     }
     m_levelCellBorder->updateLayout();
-}
-
-void ProfilePopup::showGradientBackground(ccColor3B startColor, ccColor3B endColor) {
-    if (!m_score || !m_mainLayer) {
-        return;
-    }
-
-    auto gameManager = GameManager::get();
-    if (!gameManager) {
-        return;
-    }
-
-    if (m_gradient) {
-        m_gradient->removeFromParent();
-        m_gradient = nullptr;
-    }
-
-    if (m_mainLayer) {
-        auto gradientLayer = CCLayer::create();
-        gradientLayer->setContentSize(m_mainLayer->getContentSize());
-        m_mainLayer->addChild(gradientLayer, 2);
-
-        m_gradient = CCLayerGradient::create();
-        m_gradient->setID("profile-gradient");
-
-        m_gradient->setStartOpacity(255);
-        m_gradient->setEndOpacity(255);
-        m_gradient->setStartColor(startColor);
-        m_gradient->setEndColor(endColor);
-        m_gradient->setContentSize(gradientLayer->getContentSize());
-
-        gradientLayer->addChild(m_gradient);
-    }
 }
 
 void ProfilePopup::showNoshowRatedLevelBtn(bool showLatestLevel) {
