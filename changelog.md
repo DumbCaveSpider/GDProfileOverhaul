@@ -1,3 +1,7 @@
+## v1.0.7
+
+- Added functionality on other devices
+
 ## v1.0.6
 
 - Added notification badge
@@ -7,6 +11,7 @@
 - Added Notifications Functionality to the new profile page
 - Added Scrollbar on the comment list
 - Added Toggle for showing rated or latest level on the profile page
+- Fixed Level Cell displaying incorrectly
 
 ## v1.0.5
 
