@@ -40,12 +40,6 @@
 			"default": true,
 			"description": "Shows the user's Discord username on their profile page if they have one linked."
 		},
-		"playerColorBackground": {
-			"type": "bool",
-			"name": "Show Player Color Background",
-			"default": false,
-			"description": "Makes the background of the profile page the player's color. <co>Borders like icon, comments and level cell won't be affected by this due to how those are implemented.</co>"
-		},
 		"alwaysShowVanillaProfilePage": {
 			"type": "bool",
 			"name": "Always Show Vanilla Profile Page",

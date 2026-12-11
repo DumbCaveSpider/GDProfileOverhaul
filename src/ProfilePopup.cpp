@@ -151,10 +151,10 @@ ProfilePopup::~ProfilePopup() {
 }
 
 bool ProfilePopup::init(int accountId, bool ownProfile) {
-    const char* backgroundTexture = Mod::get()->getSettingValue<bool>("playerColorBackground")
-        ? "square02d_001.png"
-        : "GJ_square01.png";
-    if (!Popup::init(440.f, 290.f, backgroundTexture)) {
+    // const char* backgroundTexture = Mod::get()->getSettingValue<bool>("playerColorBackground")
+    //     ? "square02d_001.png"
+    //     : "GJ_square01.png";
+    if (!Popup::init(440.f, 290.f)) {
         return false;
     }
 
@@ -1152,11 +1152,11 @@ void ProfilePopup::refreshUserInfoUI() {
     }
     m_leaderboardMenu->updateLayout();
 
-    if (Mod::get()->getSettingValue<bool>("playerColorBackground")) {
-        if (auto background = typeinfo_cast<NineSlice*>(m_mainLayer->getChildByID("background"))) {
-            background->setColor(GameManager::get()->colorForIdx(m_score->m_color1));
-        }
-    }
+    // if (Mod::get()->getSettingValue<bool>("playerColorBackgroundplayerColorBackground")) {
+    //     if (auto background = typeinfo_cast<NineSlice*>(m_mainLayer->getChildByID("background"))) {
+    //         background->setColor(GameManager::get()->colorForIdx(m_score->m_color1));
+    //     }
+    // }
 
     refreshRatedLevelCell();
 }

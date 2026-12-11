@@ -27,7 +27,11 @@
 using namespace geode::prelude;
 
 class $modify(MenuLayer) {
-    void onMyProfile(CCObject*) {
+    void onMyProfile(CCObject* sender) {
+        if (Mod::get()->getSettingValue<bool>("alwaysShowVanillaProfilePage")) {
+            MenuLayer::onMyProfile(sender);
+            return;
+        }
         ProfilePopup::create(GJAccountManager::get()->m_accountID, true)->show();
     }
 };
