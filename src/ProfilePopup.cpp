@@ -110,9 +110,14 @@ ProfilePopup* ProfilePopup::get() {
     return m_profilePopup;
 }
 
-geode::Result<ProfilePopup*> profile::api::get() {
-    if (auto popup = ProfilePopup::get()) return geode::Ok(popup);
+geode::Result<geode::Popup*> profile::api::get() {
+    if (auto popup = ProfilePopup::get()) return geode::Ok(static_cast<geode::Popup*>(popup));
     return geode::Err("No profile popup is open");
+}
+
+geode::Result<geode::Popup*> profile::api::create(int accountId, bool ownProfile) {
+    if (auto popup = ProfilePopup::create(accountId, ownProfile)) return geode::Ok(static_cast<geode::Popup*>(popup));
+    return geode::Err("Failed to create profile popup");
 }
 
 ProfilePopup::~ProfilePopup() {
@@ -595,7 +600,6 @@ void ProfilePopup::refreshUserInfoUI() {
     if (usernameLabel && m_score->m_friendReqStatus == 1) {
         // @geode-ignore(unknown-resource)
         auto friendNoteBtn = Button::createWithNode(EditorButtonSprite::createWithSpriteFrameName("geode.loader/changelog.png", .8f, EditorBaseColor::LightBlue), [this](geode::Button* sender) {
-            // Handle friend request button press
             FriendNotePopup::create(m_profilePopup, m_score)->show();
         });
         m_usernameMenu->addChild(friendNoteBtn);

@@ -24,23 +24,30 @@
 
 ### Other Mod Support
 #### <cy>**(This is still work in progress and may not work correctly yet.)**</c>
-<cc>For mod developers</c>, they can modify the profile page by using the <cl>`ProfilePopup::get()`</c> function. 
-This function returns a pointer to the current <cl>`ProfilePopup`</c> instance, allowing you to <cg>access and modify</c> its properties and methods. Ensure to use the <co>**Node IDs**</c> on the profile page to modify the correct elements.
+<cc>For mod developers</c>, Profile Overhaul exposes an API in <cl>`profile::api`</c>. You do <cg>**not**</c> need to make this mod a required dependency: every function returns a <cl>`geode::Result`</c>, which is an error if Profile Overhaul isn't installed.
+
+- <cl>`profile::api::get()`</c>: returns the currently open profile popup as a <cl>`geode::Popup*`</c>, or an error if none is open.
+- <cl>`profile::api::create(int accountId, bool ownProfile)`</c>: creates a new profile popup for the given account as a <cl>`geode::Popup*`</c>. Call <cl>`show()`</c> on it to display it.
+
+Use the <co>**Node IDs**</c> on the profile page to find and modify the correct elements.
 
 ```cpp
 #include <arcticwoof.profile_overhaul/API.hpp>
 
+// open the profile page of an account
+void openProfile(int accountId) {
+    if (auto res = profile::api::create(accountId, false)) {
+        res.unwrap()->show();
+    }
+}
+
+// add a button to the currently open profile page
 void modifyProfilePopup() {
-    ProfilePopup* profilePopup = ProfilePopup::get();
-    if (profilePopup) {
-        // add a button to the user-options-menu
-        // some made up code to show how it meant to work
-        profilePopup->getID("user-options-menu")->addChild(
-            Button::createWithSpriteFrameName(
-            "modBadge_01_001.png", [this](geode::Button* sender) {
-                // do something when the button is clicked
-            });
-        )
+    if (auto res = profile::api::get()) {
+        auto popup = res.unwrap();
+        if (auto menu = popup->getChildByIDRecursive("user-options-menu")) {
+            // add your button to menu here
+        }
     }
 }
 ```
@@ -48,5 +55,6 @@ void modifyProfilePopup() {
 ### Credits
 
 - <cg>**Concepts Design**</c>: [delldex](user:11383938)
+- <cg>**Mod Logo Design**</c>: [Darkore](user:3595559)
 
 ![King Clawthorne](arcticwoof.rated_layouts/king.png)
