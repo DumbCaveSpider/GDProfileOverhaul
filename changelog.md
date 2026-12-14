@@ -4,6 +4,7 @@
 - Removed "Show Gradient Background" in mod settings
 - Added Modding support for the profile page via `ProfilePopup::get()` <cy>(See Mod Description for more info)</c>
 - Added "Always Show Vanilla Profile Page" setting to toggle between the new profile page and the vanilla profile page
+- Added "Background Color" setting to toggle between the brown and blue background color on the new profile page
 
 ## v1.0.6
 

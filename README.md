@@ -57,4 +57,4 @@ void modifyProfilePopup() {
 - <cg>**Concepts Design**</c>: [delldex](user:11383938)
 - <cg>**Mod Logo Design**</c>: [Darkore](user:3595559)
 
-![King Clawthorne](arcticwoof.rated_layouts/king.png)
+![King Clawthorne](arcticwoof.currency-reward-api/king.png)

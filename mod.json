@@ -45,6 +45,12 @@
 			"name": "Always Show Vanilla Profile Page",
 			"default": false,
 			"description": "Shows the Vanilla Profile Page instead of the Overhauled Profile Page when viewing a profile."
+		},
+		"backgroundColor": {
+			"type": "string",
+			"name": "Background Color",
+			"default": "Brown",
+			"one-of": ["Brown", "Blue"]
 		}
 	},
 	"tags": ["enhancement","interface"],

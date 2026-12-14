@@ -109,13 +109,19 @@ class $modify(ProfilePage) {
         ProfilePage::loadPageFromUserInfo(score);
         auto bottomMenu = getOrCreateBottomMenu();
         if (bottomMenu) {
-            // this runs again on every reload, and vanilla only clears its own buttons
             bottomMenu->removeChildByID("profile-overhaul-button");
             if (!score) return;
-            auto profileBtn = Button::createWithSpriteFrameName("PO-new.png"_spr, [this, score](geode::Button* sender) {
+            int accountId = score->m_accountID;
+            bool ownProfile = m_ownProfile;
+            auto profileBtn = Button::createWithSpriteFrameName("PO-new.png"_spr, [this, accountId, ownProfile](geode::Button* sender) {
+                auto popup = ProfilePopup::create(accountId, ownProfile);
+                if (!popup) {
+                    log::error("Failed to create ProfilePopup for account {}", accountId);
+                    return;
+                }
                 profile::onVanillaProfilePage = false;
-                this->onClose(sender);
-                ProfilePopup::create(score->m_accountID, m_ownProfile)->show();
+                popup->show();
+                this->onClose(sender); // last: may release this page
             });
             profileBtn->setID("profile-overhaul-button");
             bottomMenu->addChild(profileBtn);

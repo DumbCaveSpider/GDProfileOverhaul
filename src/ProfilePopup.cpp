@@ -156,12 +156,10 @@ ProfilePopup::~ProfilePopup() {
 }
 
 bool ProfilePopup::init(int accountId, bool ownProfile) {
-    // const char* backgroundTexture = Mod::get()->getSettingValue<bool>("playerColorBackground")
-    //     ? "square02d_001.png"
-    //     : "GJ_square01.png";
-    if (!Popup::init(440.f, 290.f)) {
-        return false;
-    }
+    const char* backgroundTexture = Mod::get()->getSettingValue<std::string>("backgroundColor") == "Blue"
+                                        ? "GJ_square02.png"
+                                        : "GJ_square01.png";
+    if (!Popup::init(440.f, 290.f, backgroundTexture)) return false;
 
     m_profilePopup = this;
     profile::onVanillaProfilePage = false;
@@ -266,7 +264,9 @@ bool ProfilePopup::init(int accountId, bool ownProfile) {
     m_iconsMenu->setLayout(RowLayout::create()->setAxisAlignment(AxisAlignment::Center)->setGap(10.f)->setCrossAxisOverflow(false)->setAutoScale(true));
     m_mainLayer->addChildAtPosition(m_iconsMenu, Anchor::Center, {0.f, 68.f}, {0.5, 0.5}, false);
 
-    auto iconsMenuBorder = cue::ListBorder::create(cue::ListBorderStyle::Comments, {325, 40}, ccColor4B{191, 114, 62, 255});
+    std::string backgroundColor = Mod::get()->getSettingValue<std::string>("backgroundColor");
+
+    auto iconsMenuBorder = cue::ListBorder::create(backgroundColor == "Blue" ? cue::ListBorderStyle::CommentsBlue : cue::ListBorderStyle::Comments, {325, 40}, ccColor4B{191, 114, 62, 255});
     iconsMenuBorder->m_bIgnoreAnchorPointForPosition = false;
     iconsMenuBorder->setZOrder(2);
     m_mainLayer->addChildAtPosition(iconsMenuBorder, Anchor::Center, {0.f, 68.f}, {0.5, 0.5}, false);
@@ -276,7 +276,7 @@ bool ProfilePopup::init(int accountId, bool ownProfile) {
     iconsMenuBg->setZOrder(0);
     m_mainLayer->addChildAtPosition(iconsMenuBg, Anchor::Center, {0.f, 68.f}, {0.5, 0.5}, false);
 
-    m_commentsList = cue::ListNode::create({315, 85}, {191, 114, 62, 255}, cue::ListBorderStyle::Comments);
+    m_commentsList = cue::ListNode::create({315, 85}, {191, 114, 62, 255}, backgroundColor == "Blue" ? cue::ListBorderStyle::CommentsBlue : cue::ListBorderStyle::Comments);
     m_commentsList->setID("comments-list");
     m_commentsList->setZOrder(1);
     m_commentsList->setCellHeight(85.f);
@@ -296,7 +296,7 @@ bool ProfilePopup::init(int accountId, bool ownProfile) {
     m_statusLabel->setVisible(false);
     m_commentsList->addChild(m_statusLabel);
 
-    m_levelCellBorder = cue::ListBorder::create(cue::ListBorderStyle::Comments, {325, 70}, ccColor4B{191, 114, 62, 255});
+    m_levelCellBorder = cue::ListBorder::create(backgroundColor == "Blue" ? cue::ListBorderStyle::CommentsBlue : cue::ListBorderStyle::Comments, {325, 70}, ccColor4B{191, 114, 62, 255});
     m_levelCellBorder->setID("level-cell-border");
     m_levelCellBorder->setZOrder(2);
     m_mainLayer->addChildAtPosition(m_levelCellBorder, Anchor::Bottom, {0.f, 50.f}, {0.5, 0.5}, false);
@@ -831,7 +831,6 @@ void ProfilePopup::refreshUserInfoUI() {
     const bool blocked = m_score->m_friendReqStatus == 2;
     const int modLevel = gm->m_hasRP.value();
     const bool canMessageUser = m_score->m_messageState != 2 && (m_score->m_messageState != 1 || m_score->m_friendReqStatus == 1 || modLevel == 1 || modLevel == 2);
-
 
     if (!noMessaging && (m_score->isCurrentUser() || (!blocked && canMessageUser))) {
         auto messageSpr = CCSprite::createWithSpriteFrameName("accountBtn_messages_001.png");
