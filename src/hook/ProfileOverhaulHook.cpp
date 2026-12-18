@@ -19,6 +19,7 @@
 #include <Geode/modify/LevelInfoLayer.hpp>
 #include <Geode/modify/CommentCell.hpp>
 #include <Geode/modify/InfoLayer.hpp>
+#include <Geode/modify/GameLevelManager.hpp>
 #include <Geode/Geode.hpp>
 #include "../include/ProfileOverhaulConstant.hpp"
 #include "../ProfilePopup.hpp"
@@ -241,5 +242,16 @@ class $modify(InfoLayer) {
         if (m_level) ProfilePopup::create(m_level->m_accountID, false)->show();
         if (m_levelList) ProfilePopup::create(m_levelList->m_accountID, false)->show();
         if (m_score) ProfilePopup::create(m_score->m_accountID, false)->show();
+    }
+};
+
+class $modify(GameLevelManager) {
+    void onProcessHttpRequestCompleted(CCHttpClient* client, CCHttpResponse* response) {
+        if (response) {
+            auto code = response->getResponseCode();
+            if (code == 429) ProfilePopup::s_rateLimited = true;
+            else if (code >= 200 && code < 300) ProfilePopup::s_rateLimited = false;
+        }
+        GameLevelManager::onProcessHttpRequestCompleted(client, response);
     }
 };

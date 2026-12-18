@@ -20,6 +20,8 @@ class ProfilePopup : public geode::Popup, public UserInfoDelegate, public LevelC
 public:
     static ProfilePopup* create(int accountId, bool ownProfile);
     static ProfilePopup* get();
+    // set by the http hook: true while the servers answer with 429 (cloudflare 1015)
+    static inline bool s_rateLimited = false;
     bool init(int accountId, bool ownProfile);
     ~ProfilePopup() override;
 
@@ -105,6 +107,11 @@ private:
     int m_commentPageEnd = 0;
     std::string m_commentKey;
     bool m_refreshScheduled = false;
+    bool m_rateLimitAlertShown = false;
+    void showRateLimited();
+    int m_commentLoadGen = 0;
+    // cancelled automatically when the popup is destroyed
+    geode::async::TaskHolder<> m_commentPageTask;
     UploadActionPopup* m_uploadPopup = nullptr;
 
     void loadCommentPage(int page);

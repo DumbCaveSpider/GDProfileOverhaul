@@ -1,8 +1,4 @@
 #include "OverhaulListBorder.hpp"
-
-// PO-listBorder.png (1417 x 88) is the top edge: the bar, the rounded corners (about 64 px wide, 56 px tall) and
-// straight legs below them down to the bottom of the image. It is white so the tint is the exact border color.
-// Measured in source pixels and turned into fractions of the frame, so the hd / uhd sheets line up.
 static constexpr float kSourceWidth = 1417.f;
 static constexpr float kSourceHeight = 88.f;
 static constexpr float kCornerWidth = 64.f;

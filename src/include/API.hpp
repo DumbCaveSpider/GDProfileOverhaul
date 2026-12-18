@@ -7,9 +7,16 @@
 #define MY_MOD_ID "arcticwoof.profile_overhaul"
 
 namespace profile::api {
-    // Returns the currently open profile popup, or an error if none is open.
-    GEODE_EVENT_EXPORT(geode::Result<geode::Popup*>, get, (), ());
+    namespace impl {
+        GEODE_EVENT_EXPORT(geode::Result<geode::Popup*>, get, (), ());
+        GEODE_EVENT_EXPORT(geode::Result<geode::Popup*>, create, (int accountId, bool ownProfile), (accountId, ownProfile));
+    }
 
-    // Creates a new profile popup for the given account. Call ->show() on it to display it.
-    GEODE_EVENT_EXPORT(geode::Result<geode::Popup*>, create, (int accountId, bool ownProfile), (accountId, ownProfile));
+    inline geode::Popup* get() {
+        return impl::get().unwrapOr(nullptr);
+    }
+
+    inline geode::Popup* create(int accountId, bool ownProfile) {
+        return impl::create(accountId, ownProfile).unwrapOr(nullptr);
+    }
 }

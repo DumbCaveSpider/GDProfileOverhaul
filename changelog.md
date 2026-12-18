@@ -2,6 +2,8 @@
 
 - Fixed bug where it randomly shows the wrong account's profile when opening different profiles in quick succession
 - Added Profile Page Customization support on the Mod Settings.
+- Added Popup when your account is rate limited for viewing profiles.
+- Improved API support
 
 ## v1.0.7
 

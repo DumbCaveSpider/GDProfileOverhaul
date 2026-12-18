@@ -1,4 +1,6 @@
 #include <Geode/Geode.hpp>
+#include <Geode/utils/async.hpp>
+#include <arc/time/Sleep.hpp>
 #include <Geode/ui/GeodeUI.hpp>
 #include <Geode/binding/CCSpriteGrayscale.hpp>
 #include <Geode/binding/FLAlertLayer.hpp>
@@ -106,12 +108,12 @@ ProfilePopup* ProfilePopup::get() {
     return m_profilePopup;
 }
 
-geode::Result<geode::Popup*> profile::api::get() {
+geode::Result<geode::Popup*> profile::api::impl::get() {
     if (auto popup = ProfilePopup::get()) return geode::Ok(static_cast<geode::Popup*>(popup));
     return geode::Err("No profile popup is open");
 }
 
-geode::Result<geode::Popup*> profile::api::create(int accountId, bool ownProfile) {
+geode::Result<geode::Popup*> profile::api::impl::create(int accountId, bool ownProfile) {
     if (auto popup = ProfilePopup::create(accountId, ownProfile)) return geode::Ok(static_cast<geode::Popup*>(popup));
     return geode::Err("Failed to create profile popup");
 }
@@ -164,9 +166,11 @@ void ProfilePopup::applyBackgroundColors() {
     auto mod = Mod::get();
     ccColor3B backgroundColor = mod->getSettingValue<ccColor3B>("backgroundColor");
     ccColor4B innerBackgroundColor = mod->getSettingValue<ccColor4B>("innerBackgroundColor");
+    ccColor3B outlineColor = {255, 255, 255};
 
     if (mod->getSettingValue<bool>("playerBackgroundColor") && m_score) {
         auto gm = GameManager::get();
+        if (m_score->m_glowEnabled) outlineColor = gm->colorForIdx(m_score->m_color3);
         backgroundColor = gm->colorForIdx(m_score->m_color1);
         auto col2 = gm->colorForIdx(m_score->m_color2);
         innerBackgroundColor = {col2.r, col2.g, col2.b, 255};
@@ -174,7 +178,19 @@ void ProfilePopup::applyBackgroundColors() {
 
     if (auto background = typeinfo_cast<NineSlice*>(m_mainLayer->getChildByIDRecursive("background"))) {
         background->setColor(backgroundColor);
+
+        auto outlineBg = typeinfo_cast<NineSlice*>(background->getChildByID("outline-bg"));
+        if (!outlineBg) {
+            outlineBg = NineSlice::create("GJ_square07.png");
+            outlineBg->setID("outline-bg");
+            outlineBg->setContentSize(background->getContentSize());
+            outlineBg->setZOrder(1);
+            outlineBg->ignoreAnchorPointForPosition(true);
+            background->addChild(outlineBg);
+        }
+        outlineBg->setColor(outlineColor);
     }
+
     for (auto border : {m_iconsMenuBorder, m_commentsListBorder, m_levelCellBorder}) {
         if (border) border->setBorderColor(backgroundColor);
     }
@@ -764,7 +780,7 @@ void ProfilePopup::refreshUserInfoUI() {
         wrapper->setContentSize({35, 35});
         wrapper->setAnchorPoint({0.5f, 0.5f});
 
-        auto player = cue::PlayerIcon::create(iconType, playerType, m_score->m_color1, m_score->m_color2, m_score->m_color3);
+        auto player = cue::PlayerIcon::create(iconType, playerType, m_score->m_color1, m_score->m_color2, m_score->m_glowEnabled ? m_score->m_color3 : -1);
         player->setAnchorPoint({0.5f, 0.5f});
         player->setPosition({wrapper->getContentSize().width / 2.f, wrapper->getContentSize().height / 2.f});
         wrapper->addChild(player);
@@ -1615,7 +1631,20 @@ void ProfilePopup::onClosePopup(UploadActionPopup* popup) {
 void ProfilePopup::getUserInfoFailed(int id) {
     if (id != m_accountId) return;
     log::error("user info request failed for account id {}", id);
+
+    if (!m_score && s_rateLimited) showRateLimited();
 }
+
+void ProfilePopup::showRateLimited() {
+    if (m_rateLimitAlertShown) return;
+    m_rateLimitAlertShown = true;
+    FLAlertLayer::create(
+        "Rate Limited",
+        "The <cy>Geometry Dash Server</c> has <cr>rate limited</c> you for sending too many requests.\n<cc>Wait a few minutes before opening more profiles.</c>",
+        "OK"
+    )->show();
+}
+
 
 void ProfilePopup::clearCommentsStatus() {
     if (m_commentsSpinner) {
@@ -1647,6 +1676,8 @@ void ProfilePopup::loadCommentPage(int page) {
     auto glm = GameLevelManager::get();
     if (!glm || !m_commentsList) return;
 
+    // a fresh load invalidates any delayed page request from the previous one
+    if (page == 0) m_commentLoadGen++;
     m_commentPage = page;
     m_commentKey = fmt::format("a_{}_{}", m_accountId, page);
     glm->m_levelCommentDelegate = this;
@@ -1738,7 +1769,12 @@ void ProfilePopup::loadCommentsFinished(cocos2d::CCArray* comments, char const* 
 
     // the list shows every post, so keep going until the server's total is reached
     if (m_commentPageStart + m_commentPageEnd < m_commentItemCount) {
-        loadCommentPage(m_commentPage + 1);
+        // spaced out so the burst of page requests doesn't get rate limited
+        int nextPage = m_commentPage + 1;
+        int gen = m_commentLoadGen;
+        m_commentPageTask.spawn(arc::sleep(asp::time::Duration::fromMillis(500)), [this, nextPage, gen] {
+            if (gen == m_commentLoadGen) loadCommentPage(nextPage);
+        });
     } else {
         log::debug("account comments finished after page {}", m_commentPage);
     }
@@ -1749,6 +1785,7 @@ void ProfilePopup::loadCommentsFailed(char const* key) {
         return;
     }
     log::error("account comments load failed for key {}", key);
+    if (s_rateLimited) showRateLimited();
 
     if (!m_commentsList) {
         return;
