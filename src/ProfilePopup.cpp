@@ -16,7 +16,7 @@
 #include <Geode/binding/LevelCell.hpp>
 #include "ProfilePopup.hpp"
 #include <fmt/format.h>
-#include <cue/ListBorder.hpp>
+#include "OverhaulListBorder.hpp"
 #include <cue/ListNode.hpp>
 #include <cue/PlayerIcon.hpp>
 #include "Geode/ui/BasedButtonSprite.hpp"
@@ -91,10 +91,6 @@ static bool hasAccount(char const* action) {
     return false;
 }
 
-static void showUnavailableOnPlatform() {
-    FLAlertLayer::create("Unavailable", "This button isn't available on this platform.", "OK")->show();
-}
-
 ProfilePopup* ProfilePopup::create(int accountId, bool ownProfile) {
     auto ret = new ProfilePopup();
     if (ret && ret->init(accountId, ownProfile)) {
@@ -155,11 +151,50 @@ ProfilePopup::~ProfilePopup() {
     }
 }
 
+ccColor3B getPlayerColor(int accountId) {
+    auto glm = GameLevelManager::get();
+    auto gm = GameManager::get();
+    if (!glm || !gm) return {255, 255, 255};
+    auto score = glm->userInfoForAccountID(accountId);
+    if (!score) return {255, 255, 255};
+    return gm->colorForIdx(score->m_color1);
+}
+
+void ProfilePopup::applyBackgroundColors() {
+    auto mod = Mod::get();
+    ccColor3B backgroundColor = mod->getSettingValue<ccColor3B>("backgroundColor");
+    ccColor4B innerBackgroundColor = mod->getSettingValue<ccColor4B>("innerBackgroundColor");
+
+    if (mod->getSettingValue<bool>("playerBackgroundColor") && m_score) {
+        auto gm = GameManager::get();
+        backgroundColor = gm->colorForIdx(m_score->m_color1);
+        auto col2 = gm->colorForIdx(m_score->m_color2);
+        innerBackgroundColor = {col2.r, col2.g, col2.b, 255};
+    }
+
+    if (auto background = typeinfo_cast<NineSlice*>(m_mainLayer->getChildByIDRecursive("background"))) {
+        background->setColor(backgroundColor);
+    }
+    for (auto border : {m_iconsMenuBorder, m_commentsListBorder, m_levelCellBorder}) {
+        if (border) border->setBorderColor(backgroundColor);
+    }
+    for (auto bg : {m_iconsMenuBg, m_levelCellBg}) {
+        if (!bg) continue;
+        bg->setColor({innerBackgroundColor.r, innerBackgroundColor.g, innerBackgroundColor.b});
+        bg->setOpacity(innerBackgroundColor.a);
+    }
+    if (m_commentsList) {
+        m_commentsList->setCellColor(innerBackgroundColor);
+        if (auto listBg = m_commentsList->getChildByType<CCLayerColor>(0)) {
+            listBg->setColor({innerBackgroundColor.r, innerBackgroundColor.g, innerBackgroundColor.b});
+            listBg->setOpacity(innerBackgroundColor.a);
+        }
+        m_commentsList->updateLayout();
+    }
+}
+
 bool ProfilePopup::init(int accountId, bool ownProfile) {
-    const char* backgroundTexture = Mod::get()->getSettingValue<std::string>("backgroundColor") == "Blue"
-                                        ? "GJ_square02.png"
-                                        : "GJ_square01.png";
-    if (!Popup::init(440.f, 290.f, backgroundTexture)) return false;
+    if (!Popup::init(440.f, 290.f, "square02c_001.png")) return false;
 
     m_profilePopup = this;
     profile::onVanillaProfilePage = false;
@@ -264,24 +299,35 @@ bool ProfilePopup::init(int accountId, bool ownProfile) {
     m_iconsMenu->setLayout(RowLayout::create()->setAxisAlignment(AxisAlignment::Center)->setGap(10.f)->setCrossAxisOverflow(false)->setAutoScale(true));
     m_mainLayer->addChildAtPosition(m_iconsMenu, Anchor::Center, {0.f, 68.f}, {0.5, 0.5}, false);
 
-    std::string backgroundColor = Mod::get()->getSettingValue<std::string>("backgroundColor");
+    ccColor3B backgroundColor = Mod::get()->getSettingValue<ccColor3B>("backgroundColor");
+    ccColor4B innerBackgroundColor = Mod::get()->getSettingValue<ccColor4B>("innerBackgroundColor");
 
-    auto iconsMenuBorder = cue::ListBorder::create(backgroundColor == "Blue" ? cue::ListBorderStyle::CommentsBlue : cue::ListBorderStyle::Comments, {325, 40}, ccColor4B{191, 114, 62, 255});
+    // the colors are (re)applied by applyBackgroundColors below, and again once the player's profile arrives
+    auto iconsMenuBorder = OverhaulListBorder::create({335, 45}, backgroundColor);
     iconsMenuBorder->m_bIgnoreAnchorPointForPosition = false;
     iconsMenuBorder->setZOrder(2);
     m_mainLayer->addChildAtPosition(iconsMenuBorder, Anchor::Center, {0.f, 68.f}, {0.5, 0.5}, false);
 
-    auto iconsMenuBg = CCLayerColor::create({191, 114, 62, 255}, iconsMenuBorder->getContentSize().width, iconsMenuBorder->getContentSize().height);
+    auto iconsMenuBg = CCLayerColor::create(innerBackgroundColor, iconsMenuBorder->getContentSize().width, iconsMenuBorder->getContentSize().height);
     iconsMenuBg->m_bIgnoreAnchorPointForPosition = false;
     iconsMenuBg->setZOrder(0);
     m_mainLayer->addChildAtPosition(iconsMenuBg, Anchor::Center, {0.f, 68.f}, {0.5, 0.5}, false);
+    m_iconsMenuBorder = iconsMenuBorder;
+    m_iconsMenuBg = iconsMenuBg;
 
-    m_commentsList = cue::ListNode::create({315, 85}, {191, 114, 62, 255}, backgroundColor == "Blue" ? cue::ListBorderStyle::CommentsBlue : cue::ListBorderStyle::Comments);
+    m_commentsList = cue::ListNode::create({315, 85}, innerBackgroundColor, cue::ListBorderStyle::None);
     m_commentsList->setID("comments-list");
     m_commentsList->setZOrder(1);
     m_commentsList->setCellHeight(85.f);
     m_commentsList->setAutoUpdate(true);
     m_mainLayer->addChildAtPosition(m_commentsList, Anchor::Center, {-5.f, -7.f}, {0.5, 0.5}, false);
+
+    // same size as the list, like the icon / level borders are the same size as their backgrounds
+    auto commentsListBorder = OverhaulListBorder::create(m_commentsList->getContentSize() + CCSize{5.f, 5.f}, backgroundColor);
+    commentsListBorder->setID("comments-list-border");
+    commentsListBorder->setZOrder(2);
+    m_mainLayer->addChildAtPosition(commentsListBorder, Anchor::Center, {-5.f, -7.f}, {0.5, 0.5}, false);
+    m_commentsListBorder = commentsListBorder;
 
     auto commentsScrollbar = geode::Scrollbar::create(m_commentsList->getScrollLayer());
     commentsScrollbar->setID("comments-scrollbar");
@@ -296,8 +342,7 @@ bool ProfilePopup::init(int accountId, bool ownProfile) {
     m_statusLabel->setVisible(false);
     m_commentsList->addChild(m_statusLabel);
 
-    m_levelCellBorder = cue::ListBorder::create(backgroundColor == "Blue" ? cue::ListBorderStyle::CommentsBlue : cue::ListBorderStyle::Comments, {325, 70}, ccColor4B{191, 114, 62, 255});
-    m_levelCellBorder->setID("level-cell-border");
+    m_levelCellBorder = OverhaulListBorder::create({330, 75}, backgroundColor);
     m_levelCellBorder->setZOrder(2);
     m_mainLayer->addChildAtPosition(m_levelCellBorder, Anchor::Bottom, {0.f, 50.f}, {0.5, 0.5}, false);
 
@@ -307,10 +352,13 @@ bool ProfilePopup::init(int accountId, bool ownProfile) {
     m_levelContainer->setPosition({0, 0});
     m_levelCellBorder->addChild(m_levelContainer, -1);
 
-    auto levelCellBg = CCLayerColor::create({191, 114, 62, 255}, m_levelCellBorder->getContentSize().width, m_levelCellBorder->getContentSize().height);
+    auto levelCellBg = CCLayerColor::create(innerBackgroundColor, m_levelCellBorder->getContentSize().width, m_levelCellBorder->getContentSize().height);
     levelCellBg->m_bIgnoreAnchorPointForPosition = false;
     levelCellBg->setZOrder(0);
     m_mainLayer->addChildAtPosition(levelCellBg, Anchor::Bottom, {0.f, 50.f}, {0.5, 0.5}, false);
+    m_levelCellBg = levelCellBg;
+
+    applyBackgroundColors();
 
     m_bottomMenu = CCMenu::create();
     m_bottomMenu->setContentSize({m_mainLayer->getContentSize().width, 29.f});
@@ -415,6 +463,7 @@ bool ProfilePopup::init(int accountId, bool ownProfile) {
     }
 
     if (m_score) {
+        applyBackgroundColors();
         refreshUserInfoUI();
         requestMoonLeaderboardRank();
     }
@@ -871,7 +920,7 @@ void ProfilePopup::refreshUserInfoUI() {
                 [this](auto layer, auto unblock) {
                     if (!unblock) return;
                     prepareUploadAction();
-                    if (GameLevelManager::get()->unblockUser(m_score->m_accountID)) showUploadPopup("Unblocking user...");
+                    if (GameLevelManager::get()->unblockUser(m_accountId)) showUploadPopup("Unblocking user...");
                 });
         });
         m_userOptionsMenu->addChild(unblockBtn);
@@ -897,7 +946,7 @@ void ProfilePopup::refreshUserInfoUI() {
                 [this](auto layer, auto block) {
                     if (!block) return;
                     prepareUploadAction();
-                    if (GameLevelManager::get()->blockUser(m_score->m_accountID)) showUploadPopup("Blocking user...");
+                    if (GameLevelManager::get()->blockUser(m_accountId)) showUploadPopup("Blocking user...");
                 });
         });
         m_userOptionsMenu->addChild(blockBtn);
@@ -937,7 +986,7 @@ void ProfilePopup::refreshUserInfoUI() {
                 [this](auto layer, auto unfriend) {
                     if (!unfriend) return;
                     prepareUploadAction();
-                    if (GameLevelManager::get()->removeFriend(m_score->m_accountID)) showUploadPopup("Removing friend...");
+                    if (GameLevelManager::get()->removeFriend(m_accountId)) showUploadPopup("Removing friend...");
                 });
         });
         m_userOptionsMenu->addChild(friendBtn);
@@ -970,7 +1019,7 @@ void ProfilePopup::refreshUserInfoUI() {
                 [this](auto layer, auto remove) {
                     if (!remove) return;
                     prepareUploadAction();
-                    if (GameLevelManager::get()->deleteFriendRequests(m_score->m_accountID, nullptr, false)) showUploadPopup("Removing friend request...");
+                    if (GameLevelManager::get()->deleteFriendRequests(m_accountId, nullptr, false)) showUploadPopup("Removing friend request...");
                 });
         });
         m_userOptionsMenu->addChild(sentRequestBtn);
@@ -1377,7 +1426,10 @@ void ProfilePopup::requestMoonLeaderboardRank() {
 }
 
 void ProfilePopup::getUserInfoFinished(GJUserScore* score) {
+    // the delegate is shared, so a profile requested by another page can land here
+    if (!score || score->m_accountID != m_accountId) return;
     m_score = score;
+    applyBackgroundColors();
     refreshUserInfoUI();
     requestMoonLeaderboardRank();
 }
@@ -1421,7 +1473,9 @@ void ProfilePopup::loadLeaderboardFinished(cocos2d::CCArray* scores, char const*
             continue;
         }
 
-        if (score->m_userID == m_score->m_userID || score->m_accountID == m_score->m_accountID) {
+        // 0 is "no id" (unregistered players have no account), so it never matches
+        if ((m_score->m_userID > 0 && score->m_userID == m_score->m_userID) ||
+            (m_accountId > 0 && score->m_accountID == m_accountId)) {
             foundRank = score->m_globalRank > 0 ? score->m_globalRank : score->m_playerRank;
             break;
         }
@@ -1559,6 +1613,7 @@ void ProfilePopup::onClosePopup(UploadActionPopup* popup) {
 
 // gjuserinfo delegate
 void ProfilePopup::getUserInfoFailed(int id) {
+    if (id != m_accountId) return;
     log::error("user info request failed for account id {}", id);
 }
 
@@ -1741,13 +1796,13 @@ void ProfilePopup::refreshComments() {
 }
 
 void ProfilePopup::commentUploadFinished(int parentID) {
-    if (parentID != GJAccountManager::get()->m_accountID) return;
+    if (!m_ownProfile || parentID != m_accountId) return;
     refreshComments();
 }
 
 void ProfilePopup::commentUploadFailed(int parentID, CommentError errorType) {
     // only the server's plain "-1" shows the alert
-    if (parentID != GJAccountManager::get()->m_accountID || static_cast<int>(errorType) != -1) return;
+    if (!m_ownProfile || parentID != m_accountId || static_cast<int>(errorType) != -1) return;
     FLAlertLayer::create("Failed", "Comment upload failed. Please try again later.", "OK")->show();
 }
 
@@ -1755,11 +1810,12 @@ void ProfilePopup::userInfoChanged(GJUserScore* score) {
     if (!score) {
         return;
     }
-    if (score != m_score && score->m_accountID != m_accountId) {
+    if (score->m_accountID != m_accountId) {
         return;
     }
 
     m_score = score;
     log::info("user score changed for account id {}", m_score->m_accountID);
+    applyBackgroundColors();
     refreshUserInfoUI();
 }

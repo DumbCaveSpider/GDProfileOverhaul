@@ -6,7 +6,7 @@
 #include <Geode/utils/web.hpp>
 #include <Geode/binding/ShareCommentDelegate.hpp>
 #include <Geode/binding/ShareCommentLayer.hpp>
-#include <cue/ListBorder.hpp>
+#include "OverhaulListBorder.hpp"
 #include <cue/ListNode.hpp>
 #include "Geode/cocos/cocoa/CCObject.h"
 #include "Geode/cocos/layers_scenes_transitions_nodes/CCLayer.h"
@@ -41,7 +41,7 @@ public:
     void onClosePopup(UploadActionPopup* popup) override;
 
 private:
-    GJUserScore* m_score;
+    Ref<GJUserScore> m_score = nullptr;
     std::array<int, 9> m_iconIDs{};
     NineSlice* m_background = nullptr;
     static inline ProfilePopup* m_profilePopup = nullptr;
@@ -58,7 +58,14 @@ private:
     CCMenu* m_statsMenu;
     CCMenu* m_iconsMenu;
     cue::ListNode* m_commentsList;
-    cue::ListBorder* m_levelCellBorder;
+    OverhaulListBorder* m_levelCellBorder;
+
+    // recolored by applyBackgroundColors (the player's colors arrive with the profile, after init)
+    OverhaulListBorder* m_iconsMenuBorder = nullptr;
+    OverhaulListBorder* m_commentsListBorder = nullptr;
+    CCLayerColor* m_iconsMenuBg = nullptr;
+    CCLayerColor* m_levelCellBg = nullptr;
+    void applyBackgroundColors();
     cocos2d::CCNode* m_levelContainer = nullptr;
 
     // comments UI

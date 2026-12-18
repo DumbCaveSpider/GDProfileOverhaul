@@ -8,7 +8,7 @@
 	},
 	"id": "arcticwoof.profile_overhaul",
 	"name": "Profile Overhaul",
-	"version": "v1.0.7",
+	"version": "v1.0.8",
 	"developer": "ArcticWoof",
 	"description": "Changes the entire Profile Page",
 	"dependencies": {
@@ -46,11 +46,27 @@
 			"default": false,
 			"description": "Shows the Vanilla Profile Page instead of the Overhauled Profile Page when viewing a profile."
 		},
+		"title1":{
+			"type": "title",
+			"name": "Profile Page Customization"
+		},
+		"playerBackgroundColor": {
+			"type": "bool",
+			"name": "Use Player Color as Background Color",
+			"default": false,
+			"description": "Uses the player's color as the background color for the profile page."
+		},
 		"backgroundColor": {
-			"type": "string",
+			"type": "rgb",
 			"name": "Background Color",
-			"default": "Brown",
-			"one-of": ["Brown", "Blue"]
+			"default": "#995533",
+			"enable-if": "!playerBackgroundColor"
+		},
+		"innerBackgroundColor": {
+			"type": "rgba",
+			"name": "Inner Background Color",
+			"default": "#bf723e",
+			"enable-if": "!playerBackgroundColor"
 		}
 	},
 	"tags": ["enhancement","interface"],

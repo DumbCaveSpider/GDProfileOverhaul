@@ -1,3 +1,8 @@
+## v1.0.8
+
+- Fixed bug where it randomly shows the wrong account's profile when opening different profiles in quick succession
+- Added Profile Page Customization support on the Mod Settings.
+
 ## v1.0.7
 
 - Added functionality on other devices

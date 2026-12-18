@@ -19,6 +19,7 @@
 - <cg>**Complete Redesign**</c>: A new design for the profile page, with a more modern and clean look.
 - <cl>**Friend Notes and Nicknames**</c>: Add custom notes and nicknames to your friends, to easily tell apart.
 - <cy>**Rated Level/Recent Level Display**</c>: Displays the recent/rated level of the profile. Quickly play their level directly in the profile page.
+- <cb>**Customizable Background Color**</c>: Change the background color of the profile page to your liking.
 
 ---
 
